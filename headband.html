@@ -1,0 +1,3632 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Headband Visual AI Rig — Interactive Blueprint & Code Hub</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tone.js for subtle ambient demo soundtrack & transition chimes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+  <!-- Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            surface: '#0b0f19',
+            panel: '#111827',
+            card: '#161f33',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Custom scrollbar for code panels */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0b0f19;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+    .grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(56, 189, 248, 0.05) 1px, transparent 1px);
+      background-size: 32px 32px;
+    }
+    .node-card {
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .node-card:hover {
+      transform: translateY(-2px);
+    }
+    .code-pre {
+      tab-size: 4;
+      white-space: pre;
+      overflow-x: auto;
+    }
+
+    /* Animated Demo Slideshow Keyframes */
+    @keyframes demoSlideIn {
+      from { opacity: 0; transform: translateY(14px) scale(0.985); }
+      to   { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes scanLine {
+      0%   { transform: translateY(0%); opacity: 0.25; }
+      50%  { opacity: 0.9; }
+      100% { transform: translateY(230px); opacity: 0.25; }
+    }
+    @keyframes pulseHalo {
+      0%, 100% { transform: scale(1); opacity: 0.55; }
+      50%      { transform: scale(1.14); opacity: 0.15; }
+    }
+    @keyframes beamPulse {
+      0%, 100% { opacity: 0.22; }
+      50%      { opacity: 0.72; }
+    }
+    @keyframes eqDance {
+      0%, 100% { height: 22%; }
+      50%      { height: 95%; }
+    }
+    .demo-animate-in {
+      animation: demoSlideIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .hud-scan {
+      animation: scanLine 2.8s ease-in-out infinite alternate;
+    }
+    .halo-pulse {
+      transform-origin: center;
+      animation: pulseHalo 2.6s ease-in-out infinite;
+    }
+    .beam-pulse {
+      animation: beamPulse 2.4s ease-in-out infinite;
+    }
+    .eq-bar {
+      animation: eqDance 0.65s ease-in-out infinite;
+    }
+    .eq-paused .eq-bar {
+      animation: none;
+      height: 22% !important;
+    }
+  </style>
+</head>
+<body class="bg-surface text-slate-100 font-sans antialiased min-h-screen grid-bg selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Toast Notification Container (replaces alert()) -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Sticky Navigation Header -->
+  <header class="sticky top-0 z-40 backdrop-blur-xl bg-surface/85 border-b border-slate-800/80">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <!-- Gameboy Cartridge + Lens SVG Icon -->
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-cyan-500 p-0.5 shadow-lg shadow-purple-500/20 flex-shrink-0">
+          <div class="w-full h-full bg-surface rounded-[10px] flex items-center justify-center">
+            <svg class="w-6 h-6 text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <circle cx="12" cy="12" r="3.5" class="text-purple-400" stroke="currentColor" />
+              <path d="M7 8h10" stroke-linecap="round" opacity="0.5" />
+            </svg>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white">HEADBAND AI RIG</h1>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">ESP32-S3 N16R8</span>
+            <span class="px-2 py-0.5 text-[11px] font-mono font-semibold rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">ALPHALIVE READY</span>
+          </div>
+          <p class="text-xs text-slate-400">Interactive Build Blueprint, Arduino Config, ESP32 Firmware &amp; PC Operator Suite</p>
+        </div>
+      </div>
+
+      <!-- Quick Tab Buttons -->
+      <nav id="main-tabs" class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+        <button data-tab="architecture" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">
+          1. Architecture
+        </button>
+        <button data-tab="pinout" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition">
+          2. Pinout &amp; Power
+        </button>
+        <button data-tab="arduino" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition">
+          3. Arduino IDE
+        </button>
+        <button data-tab="firmware" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition">
+          4. ESP32 Firmware
+        </button>
+        <button data-tab="python" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition">
+          5. PC Python App
+        </button>
+        <button data-tab="checklist" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition">
+          6. Pre-Flight
+        </button>
+        <button onclick="openDemoModal()" class="ml-1 px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold whitespace-nowrap bg-gradient-to-r from-purple-500 via-cyan-400 to-emerald-400 text-slate-950 shadow-lg shadow-cyan-500/30 hover:brightness-110 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+          <span>Watch Demo</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8">
+
+    <!-- Top Quick Stats Bar -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
+      <div class="bg-panel/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400 font-mono text-sm font-bold flex-shrink-0">CAM</div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">Front Center</div>
+          <div class="text-sm font-bold text-white truncate">ESP32-S3 Cartridge</div>
+          <div class="text-[11px] text-purple-300">OV3660 / Game Boy Shell</div>
+        </div>
+      </div>
+      <div class="bg-panel/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 font-mono text-sm font-bold flex-shrink-0">5V</div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">Back &rarr; Back-Left</div>
+          <div class="text-sm font-bold text-white truncate">Kado Bar + 13500</div>
+          <div class="text-[11px] text-amber-300">Hot-Swap Cell &rarr; 5V Pin</div>
+        </div>
+      </div>
+      <div class="bg-panel/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400 font-mono text-sm font-bold flex-shrink-0">BT</div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">Left Temple</div>
+          <div class="text-sm font-bold text-white truncate">Sony BT Enclosure</div>
+          <div class="text-[11px] text-cyan-300">Onboard Mic + 3.5mm</div>
+        </div>
+      </div>
+      <div class="bg-panel/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3">
+        <div class="w-9 h-9 rounded-xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center text-yellow-300 font-mono text-sm font-bold flex-shrink-0">LUX</div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">Right Temple</div>
+          <div class="text-sm font-bold text-white truncate">Olight Arkfeld</div>
+          <div class="text-[11px] text-yellow-300">Headlamp Beam + Balance</div>
+        </div>
+      </div>
+      <div class="bg-panel/90 border border-slate-800 rounded-2xl p-4 flex items-start gap-3 col-span-2 sm:col-span-1">
+        <div class="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 font-mono text-sm font-bold flex-shrink-0">AI</div>
+        <div class="min-w-0">
+          <div class="text-xs text-slate-400">Operator / Compute</div>
+          <div class="text-sm font-bold text-white truncate">PC App &rarr; Pi 5</div>
+          <div class="text-[11px] text-emerald-300">Gemini / Ollama / AlphaLive</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: SYSTEM ARCHITECTURE & INTERACTIVE PIPELINE DIAGRAM -->
+    <!-- ========================================================= -->
+    <section id="tab-architecture" class="tab-panel space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Physical Headband Layout &amp; System Architecture</h2>
+            <p class="text-sm text-slate-400">Top-down strap layout from back to right, plus end-to-end data pipeline. Click any module to inspect.</p>
+          </div>
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs text-slate-300 self-start sm:self-auto">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Click strap or pipeline nodes
+          </span>
+        </div>
+
+        <!-- Physical Top-Down Headband Diagram + Ordered Strap Sequence -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center bg-surface/75 border border-slate-800/90 rounded-2xl p-4 sm:p-5">
+          <!-- Left: Interactive Top-Down SVG Schematic -->
+          <div class="lg:col-span-6 flex flex-col items-center">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-slate-400 mb-2">Top-Down Headband Map (Facing Up &uarr;)</div>
+            <svg viewBox="0 0 460 330" class="w-full max-w-md h-auto select-none" role="img" aria-label="Top-down physical layout of the headband AI rig">
+              <defs>
+                <linearGradient id="beamGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#fde047" stop-opacity="0.35" />
+                  <stop offset="100%" stop-color="#fde047" stop-opacity="0.0" />
+                </linearGradient>
+                <linearGradient id="fovGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+                  <stop offset="0%" stop-color="#a855f7" stop-opacity="0.28" />
+                  <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.0" />
+                </linearGradient>
+              </defs>
+
+              <!-- Forward Camera FOV Cone -->
+              <polygon points="230,42 175,2 285,2" fill="url(#fovGrad)" />
+
+              <!-- Olight Arkfeld Forward Light Beam Cone (Right Side) -->
+              <polygon points="366,136 336,16 408,16" fill="url(#beamGrad)" />
+
+              <!-- Headband Elastic Strap Ring -->
+              <ellipse cx="230" cy="172" rx="116" ry="118" fill="none" stroke="#334155" stroke-width="14" />
+              <ellipse cx="230" cy="172" rx="116" ry="118" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="6 6" opacity="0.55" />
+
+              <!-- Short Power Jumper Highlight: Kado Bar <-> Adjacent 13500 Cell -->
+              <path d="M 192 286 Q 146 276 126 244" fill="none" stroke="#f59e0b" stroke-width="3.5" stroke-linecap="round" />
+
+              <!-- Top-Down Head Silhouette + Nose Direction -->
+              <path d="M 222 92 L 230 78 L 238 92 Z" fill="#1e293b" stroke="#475569" stroke-width="1.5" />
+              <ellipse cx="230" cy="172" rx="68" ry="82" fill="#111827" stroke="#334155" stroke-width="2" />
+              <text x="230" y="168" text-anchor="middle" fill="#64748b" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700">TOP VIEW</text>
+              <text x="230" y="185" text-anchor="middle" fill="#475569" font-size="10" font-family="JetBrains Mono, monospace">FRONT &uarr;</text>
+
+              <!-- 4. FRONT CENTER: Game Boy Cartridge / ESP32-S3 -->
+              <g onclick="selectArchNode('esp32')" class="cursor-pointer group">
+                <rect x="176" y="34" width="108" height="34" rx="9" fill="#2e1065" stroke="#a855f7" stroke-width="2" />
+                <circle cx="230" cy="41" r="4" fill="#38bdf8" />
+                <text x="230" y="53" text-anchor="middle" fill="#f3e8ff" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">4. GB / ESP32</text>
+                <text x="230" y="64" text-anchor="middle" fill="#c084fc" font-size="8.5" font-family="Inter, sans-serif">Front Center Cam</text>
+              </g>
+
+              <!-- 3. LEFT TEMPLE: Sony BT Enclosure -->
+              <g onclick="selectArchNode('audio')" class="cursor-pointer group">
+                <rect x="48" y="122" width="96" height="36" rx="9" fill="#083344" stroke="#22d3ee" stroke-width="2" />
+                <text x="96" y="139" text-anchor="middle" fill="#cffafe" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">3. SONY BT</text>
+                <text x="96" y="151" text-anchor="middle" fill="#67e8f9" font-size="8.5" font-family="Inter, sans-serif">Mic + 3.5mm Audio</text>
+              </g>
+
+              <!-- 2. BACK-LEFT (Next to Kado Bar): 13500 Hot-Swap Cell Case -->
+              <g onclick="selectArchNode('cell')" class="cursor-pointer group">
+                <rect x="64" y="216" width="104" height="36" rx="9" fill="#451a03" stroke="#fbbf24" stroke-width="2" />
+                <text x="116" y="233" text-anchor="middle" fill="#fef3c7" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">2. 13500 CELL</text>
+                <text x="116" y="245" text-anchor="middle" fill="#fcd34d" font-size="8.5" font-family="Inter, sans-serif">Hot-Swappable Case</text>
+              </g>
+
+              <!-- 1. BACK: Kado Bar Cartridge (5V Power Bank Board) -->
+              <g onclick="selectArchNode('power')" class="cursor-pointer group">
+                <rect x="176" y="274" width="108" height="36" rx="9" fill="#451a03" stroke="#f59e0b" stroke-width="2" />
+                <text x="230" y="291" text-anchor="middle" fill="#fef3c7" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">1. KADO BAR</text>
+                <text x="230" y="303" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-family="Inter, sans-serif">Back 5V Boost PCB</text>
+              </g>
+
+              <!-- 5. RIGHT SIDE: Standard Olight Arkfeld -->
+              <g onclick="selectArchNode('olight')" class="cursor-pointer group">
+                <rect x="318" y="136" width="110" height="58" rx="10" fill="#422006" stroke="#fde047" stroke-width="2" />
+                <text x="373" y="158" text-anchor="middle" fill="#fef9c3" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">5. OLIGHT</text>
+                <text x="373" y="171" text-anchor="middle" fill="#fde047" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="600">ARKFELD</text>
+                <text x="373" y="185" text-anchor="middle" fill="#fef08a" font-size="8" font-family="Inter, sans-serif">Right Headlamp Mount</text>
+              </g>
+            </svg>
+          </div>
+
+          <!-- Right: Ordered Headband Sequence Buttons (Back -> Front -> Right) -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold uppercase tracking-wider text-cyan-400">Strap Order (Back &rarr; Left &rarr; Front &rarr; Right)</span>
+              <span class="text-[11px] text-slate-400">Balanced 360&deg; Weight</span>
+            </div>
+
+            <button onclick="selectArchNode('power')" data-arch="power" class="strap-node w-full text-left p-3 rounded-xl bg-card border-2 border-slate-700/80 hover:border-amber-400/70 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">1</span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">Back &mdash; Kado Bar Cartridge (5V Power Bank PCB)</div>
+                  <div class="text-[11px] text-slate-400 truncate">Boosts 3.7V cell to regulated 5V; counterbalances front Game Boy shell.</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 flex-shrink-0">REAR</span>
+            </button>
+
+            <button onclick="selectArchNode('cell')" data-arch="cell" class="strap-node w-full text-left p-3 rounded-xl bg-card border-2 border-slate-700/80 hover:border-amber-300/70 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-amber-500/20 text-amber-200 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">2</span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">Back-Left &mdash; 13500 Hot-Swappable Cell Case</div>
+                  <div class="text-[11px] text-slate-400 truncate">Mounted right next to Kado Bar for short high-current leads &amp; fast cell swaps.</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 flex-shrink-0">HOT-SWAP</span>
+            </button>
+
+            <button onclick="selectArchNode('audio')" data-arch="audio" class="strap-node w-full text-left p-3 rounded-xl bg-card border-2 border-slate-700/80 hover:border-cyan-400/70 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-cyan-500/20 text-cyan-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">3</span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">Left Temple &mdash; Sony Bluetooth Enclosure</div>
+                  <div class="text-[11px] text-slate-400 truncate">Independent BT audio link with onboard mic, power switch &amp; 3.5mm jack.</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 flex-shrink-0">LEFT</span>
+            </button>
+
+            <button onclick="selectArchNode('esp32')" data-arch="esp32" class="strap-node w-full text-left p-3 rounded-xl bg-card border-2 border-purple-500/80 hover:border-purple-400 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-purple-500/20 text-purple-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">4</span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">Front Center &mdash; Game Boy Cartridge / ESP32-S3 CAM</div>
+                  <div class="text-[11px] text-slate-400 truncate">Horizontal OV3660 camera dead-center at eye line; Wi-Fi antenna exposed.</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 flex-shrink-0">FRONT</span>
+            </button>
+
+            <button onclick="selectArchNode('olight')" data-arch="olight" class="strap-node w-full text-left p-3 rounded-xl bg-card border-2 border-slate-700/80 hover:border-yellow-400/70 transition flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <span class="w-6 h-6 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">5</span>
+                <div class="min-w-0">
+                  <div class="text-xs sm:text-sm font-bold text-white truncate">Right Side &mdash; Standard Olight Arkfeld</div>
+                  <div class="text-[11px] text-slate-400 truncate">Keeps headlamp utility intact, lights dark AI scenes &amp; balances left-side hardware.</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-yellow-500/15 text-yellow-300 flex-shrink-0">RIGHT</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Inspector Details Box (Directly Below Physical Map) -->
+        <div id="arch-inspector" class="rounded-2xl bg-surface/90 border border-slate-800 p-5 sm:p-6">
+          <!-- Populated dynamically by JS -->
+        </div>
+
+        <!-- Software & Compute Pipeline Strip -->
+        <div>
+          <div class="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-3">End-to-End Compute &amp; Telemetry Pipeline</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-stretch">
+            <!-- Node: ESP32 Stream -->
+            <button onclick="selectArchNode('esp32')" data-arch="esp32" class="arch-node node-card text-left p-4 rounded-2xl bg-card border-2 border-slate-700/80 hover:border-purple-400/70 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-purple-400 font-bold">Vision Core</span>
+                  <span class="px-2 py-0.5 rounded-md bg-purple-500/20 text-purple-300 text-[10px] font-mono">Wi-Fi MJPEG</span>
+                </div>
+                <h3 class="font-bold text-white text-sm">ESP32-S3 Cartridge</h3>
+                <p class="text-xs text-slate-400 mt-1">OV3660 hardware JPEG out of 8MB OPI PSRAM.</p>
+              </div>
+              <div class="text-[11px] font-mono text-purple-300 bg-purple-500/10 rounded-lg px-2.5 py-1 border border-purple-500/20">
+                :81/stream &bull; :80/control
+              </div>
+            </button>
+
+            <!-- Node: Audio Link -->
+            <button onclick="selectArchNode('audio')" data-arch="audio" class="arch-node node-card text-left p-4 rounded-2xl bg-card border-2 border-slate-700/80 hover:border-cyan-400/70 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-cyan-400 font-bold">Audio Link</span>
+                  <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 text-[10px] font-mono">Bluetooth</span>
+                </div>
+                <h3 class="font-bold text-white text-sm">Sony BT + Earpiece</h3>
+                <p class="text-xs text-slate-400 mt-1">Decoupled voice I/O straight to PC or Pi 5.</p>
+              </div>
+              <div class="text-[11px] font-mono text-cyan-300 bg-cyan-500/10 rounded-lg px-2.5 py-1 border border-cyan-500/20">
+                Zero ESP32 GPIO load
+              </div>
+            </button>
+
+            <!-- Node: PC Operator App -->
+            <button onclick="selectArchNode('pcapp')" data-arch="pcapp" class="arch-node node-card text-left p-4 rounded-2xl bg-card border-2 border-slate-700/80 hover:border-emerald-400/70 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold">Command Hub</span>
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 text-[10px] font-mono">Python GUI</span>
+                </div>
+                <h3 class="font-bold text-white text-sm">PC Operator Suite</h3>
+                <p class="text-xs text-slate-400 mt-1">90&deg; rotate, motion gate, USB Wi-Fi push &amp; TTS.</p>
+              </div>
+              <div class="text-[11px] font-mono text-emerald-300 bg-emerald-500/10 rounded-lg px-2.5 py-1 border border-emerald-500/20">
+                headband_operator.py
+              </div>
+            </button>
+
+            <!-- Node: AI / AlphaLive -->
+            <button onclick="selectArchNode('alphalive')" data-arch="alphalive" class="arch-node node-card text-left p-4 rounded-2xl bg-card border-2 border-slate-700/80 hover:border-sky-400/70 flex flex-col justify-between gap-2.5">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-sky-400 font-bold">Intelligence</span>
+                  <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 text-[10px] font-mono">REST / Live</span>
+                </div>
+                <h3 class="font-bold text-white text-sm">AI &amp; AlphaLive</h3>
+                <p class="text-xs text-slate-400 mt-1">Gemini Vision, Ollama/vLLM, or AlphaLive webhook.</p>
+              </div>
+              <div class="text-[11px] font-mono text-sky-300 bg-sky-500/10 rounded-lg px-2.5 py-1 border border-sky-500/20">
+                Ready for Pi 5 port
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Data Flow Breakdown Strip -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-panel/90 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-mono font-bold text-purple-400 uppercase mb-1">Video Path</div>
+          <h4 class="font-bold text-white mb-2">OV3660 &rarr; PSRAM &rarr; Wi-Fi :81</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Hardware JPEG frames stream straight out of 8MB OPI PSRAM with zero SD card needed. The PC Operator App pulls the stream over LAN and rotates it 90&deg; to compensate for the horizontal Game Boy shell mount.
+          </p>
+        </div>
+        <div class="bg-panel/90 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-mono font-bold text-cyan-400 uppercase mb-1">Control &amp; Provisioning</div>
+          <h4 class="font-bold text-white mb-2">USB-TTL &amp; HTTP :80 API</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            Change Wi-Fi networks anytime without recompiling! Push credentials via USB-TTL (<code class="text-cyan-300">WIFI:ssid|pass</code>) or HTTP <code class="text-cyan-300">/wifi</code>, saved permanently in ESP32 NVS Flash.
+          </p>
+        </div>
+        <div class="bg-panel/90 border border-slate-800 rounded-2xl p-5">
+          <div class="text-xs font-mono font-bold text-emerald-400 uppercase mb-1">Always-Active AI Loop</div>
+          <h4 class="font-bold text-white mb-2">Motion Gate &rarr; VLM &rarr; BT Voice</h4>
+          <p class="text-xs text-slate-400 leading-relaxed">
+            OpenCV checks frame delta first so static views don't burn tokens. When motion or a manual trigger fires, the frame routes to Gemini, Ollama, or your AlphaLive webhook and speaks responses into your Bluetooth earpiece.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: INTERACTIVE PINOUT & POWER SAFETY                  -->
+    <!-- ========================================================= -->
+    <section id="tab-pinout" class="tab-panel hidden space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">ESP32-S3-N16R8 CAM Pinout Map</h2>
+            <p class="text-sm text-slate-400">Exact GPIO mapping for your dual USB-C board. Filter by role or click any pin for details.</p>
+          </div>
+          <!-- Filter Buttons -->
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="filterPins('all')" data-pinfilter="all" class="pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">All Pins</button>
+            <button onclick="filterPins('free')" data-pinfilter="free" class="pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Safe / Free</button>
+            <button onclick="filterPins('camera')" data-pinfilter="camera" class="pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Camera</button>
+            <button onclick="filterPins('reserved')" data-pinfilter="reserved" class="pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Do Not Touch</button>
+            <button onclick="filterPins('power')" data-pinfilter="power" class="pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">Power &amp; LED</button>
+          </div>
+        </div>
+
+        <!-- Pin Grid -->
+        <div id="pinout-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+          <!-- Dynamically populated by JS -->
+        </div>
+
+        <!-- Power & Safety Callout -->
+        <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-rose-500/10 border border-rose-500/30 p-4">
+            <h3 class="text-sm font-bold text-rose-300 flex items-center gap-2">
+              <span>&#9888;</span> Critical Power &amp; Flashing Rules
+            </h3>
+            <ul class="mt-2 space-y-1.5 text-xs text-rose-100/90 list-disc list-inside">
+              <li><strong>No VBAT Pin:</strong> Never connect a raw 3.7V&ndash;4.2V Li-ion cell directly to <code class="font-mono bg-rose-950/60 px-1 rounded">3V3</code>.</li>
+              <li><strong>Feed 5V Regulated Only:</strong> Rear Kado Bar USB output pads (&sim;5.0V) wire to <code class="font-mono bg-rose-950/60 px-1 rounded">5V</code> and <code class="font-mono bg-rose-950/60 px-1 rounded">GND</code>.</li>
+              <li><strong>Instant Flash Isolation:</strong> Pop the 13500 cell out of your hot-swappable case (or switch it off) before plugging the <code class="font-mono bg-rose-950/60 px-1 rounded">TTL</code> USB-C port into your PC.</li>
+              <li><strong>Protect PSRAM:</strong> Never attach anything to <code class="font-mono bg-rose-950/60 px-1 rounded">GPIO 35, 36, 37</code> or the camera buffer will crash immediately.</li>
+            </ul>
+          </div>
+          <div class="rounded-2xl bg-emerald-500/10 border border-emerald-500/30 p-4">
+            <h3 class="text-sm font-bold text-emerald-300 flex items-center gap-2">
+              <span>&#10003;</span> Recommended Headband Wiring Summary
+            </h3>
+            <ul class="mt-2 space-y-1.5 text-xs text-emerald-100/90 list-disc list-inside">
+              <li><strong>Short High-Current Cell Leads:</strong> Keeping the 13500 hot-swap case right beside the rear Kado Bar keeps 3.7V boost current drops minimal.</li>
+              <li><strong>Power Only Build (0 GPIOs):</strong> Wire only <code class="font-mono bg-emerald-950/60 px-1 rounded">5V</code> and <code class="font-mono bg-emerald-950/60 px-1 rounded">GND</code> from the Kado Bar to the front cartridge. Onboard RGB LED (<code class="font-mono bg-emerald-950/60 px-1 rounded">GPIO 48</code>) handles status.</li>
+              <li><strong>Zero Drain from Lighting:</strong> The right-side <strong>Olight Arkfeld</strong> runs on its own internal battery&mdash;giving you bright work/night illumination for AI OCR with zero load on your 13500 cell.</li>
+              <li><strong>Optional Trigger Button (1 GPIO):</strong> Tactile button between <code class="font-mono bg-emerald-950/60 px-1 rounded">GPIO 1</code> and <code class="font-mono bg-emerald-950/60 px-1 rounded">GND</code> triggers instant AI inspection in firmware.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: ARDUINO IDE CONFIGURATION PARAMETERS               -->
+    <!-- ========================================================= -->
+    <section id="tab-arduino" class="tab-panel hidden space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Arduino IDE Setup &amp; Flash Parameters</h2>
+            <p class="text-sm text-slate-400">Match every setting below exactly before uploading to your ESP32-S3-WROOM N16R8 CAM.</p>
+          </div>
+          <button onclick="copyBoardUrl()" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg shadow-cyan-500/20">
+            Copy Board Manager URL
+          </button>
+        </div>
+
+        <!-- Step 1: Board Package -->
+        <div class="mb-6 rounded-2xl bg-card border border-slate-700/80 p-4 sm:p-5">
+          <div class="text-xs font-mono font-bold text-cyan-400 uppercase mb-1">Step 1 &mdash; Board Package &amp; Zero External Libraries</div>
+          <p class="text-xs sm:text-sm text-slate-300 mb-3">
+            In Arduino IDE go to <strong>File &rarr; Preferences &rarr; Additional Boards Manager URLs</strong>, paste the URL below, then install <strong>esp32 by Espressif Systems</strong> (v3.x recommended). <em>Zero third-party libraries are required for this firmware!</em>
+          </p>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-surface border border-slate-800 rounded-xl p-2.5">
+            <code id="board-manager-url" class="text-xs font-mono text-cyan-300 break-all flex-1 px-1">https://espressif.github.io/arduino-esp32/package_esp32_index.json</code>
+            <button onclick="copyBoardUrl()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white whitespace-nowrap transition">Copy URL</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Exact Tools Menu Table -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-800">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-900/90 border-b border-slate-800 text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4">Arduino Tools Menu Option</th>
+                <th class="py-3 px-4">Required Value (N16R8)</th>
+                <th class="py-3 px-4">Why It Matters</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-xs sm:text-sm">
+              <tr class="bg-card/40 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">USB-C Port Used</td>
+                <td class="py-3 px-4 font-mono text-cyan-300 font-bold">Right-Side "TTL" (CH340C)</td>
+                <td class="py-3 px-4 text-slate-400">Auto-resets into bootloader reliably &amp; provides clean Serial Monitor / Wi-Fi provisioning.</td>
+              </tr>
+              <tr class="bg-card/20 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Board</td>
+                <td class="py-3 px-4 font-mono text-emerald-300 font-bold">ESP32S3 Dev Module</td>
+                <td class="py-3 px-4 text-slate-400">Standard target exposing all N16R8 Flash/PSRAM options.</td>
+              </tr>
+              <tr class="bg-rose-500/10 hover:bg-rose-500/15">
+                <td class="py-3 px-4 font-semibold text-white">PSRAM <span class="ml-1 px-1.5 py-0.5 text-[10px] rounded bg-rose-500/30 text-rose-200">CRITICAL</span></td>
+                <td class="py-3 px-4 font-mono text-rose-300 font-bold">OPI PSRAM</td>
+                <td class="py-3 px-4 text-slate-300">The N16R8 chip uses 8MB Octal PSRAM. Selecting Disabled or QSPI causes instant camera init failure!</td>
+              </tr>
+              <tr class="bg-card/20 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Flash Size</td>
+                <td class="py-3 px-4 font-mono text-emerald-300 font-bold">16MB (128Mb)</td>
+                <td class="py-3 px-4 text-slate-400">Matches the N16 flash package on your board.</td>
+              </tr>
+              <tr class="bg-card/40 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Flash Mode</td>
+                <td class="py-3 px-4 font-mono text-slate-200">QIO 80MHz</td>
+                <td class="py-3 px-4 text-slate-400">Fast boot and stable firmware execution on ESP32-S3-WROOM-1.</td>
+              </tr>
+              <tr class="bg-card/20 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Partition Scheme</td>
+                <td class="py-3 px-4 font-mono text-emerald-300 font-bold">16M Flash (3MB APP/9.9MB FATFS)</td>
+                <td class="py-3 px-4 text-slate-400">Or <em>Huge APP (3MB No OTA/1MB SPIFFS)</em> &mdash; ensures plenty of room for Wi-Fi + Camera + mDNS.</td>
+              </tr>
+              <tr class="bg-card/40 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">USB CDC On Boot</td>
+                <td class="py-3 px-4 font-mono text-amber-300 font-bold">Disabled (when using TTL port)</td>
+                <td class="py-3 px-4 text-slate-400">Keeps <code class="font-mono">Serial</code> routed to the CH340C TTL port. Set to <em>Enabled</em> only if flashing via left OTG port.</td>
+              </tr>
+              <tr class="bg-card/20 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Upload Speed</td>
+                <td class="py-3 px-4 font-mono text-slate-200">921600 (or 460800 if flaky)</td>
+                <td class="py-3 px-4 text-slate-400">Drop to 460800 if using a long USB-C cable.</td>
+              </tr>
+              <tr class="bg-card/40 hover:bg-card/80">
+                <td class="py-3 px-4 font-semibold text-white">Core Debug Level</td>
+                <td class="py-3 px-4 font-mono text-slate-200">None (or Error)</td>
+                <td class="py-3 px-4 text-slate-400">Keeps Serial clean so the PC Operator App parses IP &amp; JSON telemetry cleanly.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Troubleshooting Box -->
+        <div class="mt-5 grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="rounded-2xl bg-card border border-slate-700/80 p-4">
+            <h4 class="text-sm font-bold text-cyan-300 mb-1.5">If Upload Hangs at "Connecting..."</h4>
+            <p class="text-xs text-slate-400 leading-relaxed">
+              Hold down the tiny <strong>BOOT</strong> button on the board, tap and release <strong>RST</strong>, then release <strong>BOOT</strong> and hit Upload again. Make sure the Windows CH340 driver is installed if no COM port appears when plugging into the right-side TTL port.
+            </p>
+          </div>
+          <div class="rounded-2xl bg-card border border-slate-700/80 p-4">
+            <h4 class="text-sm font-bold text-purple-300 mb-1.5">Onboard RGB Status LED (GPIO 48)</h4>
+            <div class="grid grid-cols-2 gap-2 text-xs mt-2">
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-amber-400"></span><span class="text-slate-300">Yellow: Booting / Init (10%)</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-blue-400"></span><span class="text-slate-300">Blue: Connecting Wi-Fi (10%)</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-emerald-400"></span><span class="text-slate-300">Green: Live &amp; Ready (10%)</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></span><span class="text-slate-300">Slow Blink Red: Wi-Fi Disconnected</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-white"></span><span class="text-slate-300">Bright White (100%): Dark View Auto</span></div>
+              <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-full bg-slate-700 border border-slate-500"></span><span class="text-slate-300">Auto-Fade Off: After 30s Idle</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: FULL ESP32-S3 FIRMWARE (LIVE CUSTOMIZER + COPY)    -->
+    <!-- ========================================================= -->
+    <section id="tab-firmware" class="tab-panel hidden space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Full ESP32-S3 Headband Firmware</h2>
+            <p class="text-sm text-slate-400">Dual-port MJPEG Streamer (:81) + Control/Wi-Fi API (:80) + USB-TTL Provisioning + NVS Persistence + GPIO 48 LED.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyCodeBlock('esp32-code', 'ESP32 Firmware')" class="px-4 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg shadow-cyan-500/20">
+              Copy Firmware Code
+            </button>
+            <button onclick="downloadFile('headband_esp32s3_cam.ino', document.getElementById('esp32-code').textContent)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold text-xs sm:text-sm transition">
+              Download .ino
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Firmware Pre-Fill Customizer -->
+        <div class="rounded-2xl bg-card border border-slate-700/80 p-4">
+          <div class="text-xs font-mono font-bold text-purple-400 uppercase mb-3">Quick Pre-Fill Defaults (Updates Code Live Before Copying)</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Default Wi-Fi SSID</label>
+              <input id="cfg-ssid" type="text" value="Imagination Station" oninput="renderEsp32Firmware()" class="w-full px-3 py-2 rounded-xl bg-surface border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Default Wi-Fi Password</label>
+              <input id="cfg-pass" type="text" value="masturbation" oninput="renderEsp32Firmware()" class="w-full px-3 py-2 rounded-xl bg-surface border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">mDNS Hostname (.local)</label>
+              <input id="cfg-host" type="text" value="alphastrap" oninput="renderEsp32Firmware()" class="w-full px-3 py-2 rounded-xl bg-surface border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Startup Resolution</label>
+              <select id="cfg-res" onchange="renderEsp32Firmware()" class="w-full px-3 py-2 rounded-xl bg-surface border border-slate-700 text-xs font-mono text-white focus:outline-none focus:border-cyan-500">
+                <option value="FRAMESIZE_SVGA" selected>SVGA (800x600) - Balanced</option>
+                <option value="FRAMESIZE_VGA">VGA (640x480) - Fastest</option>
+                <option value="FRAMESIZE_XGA">XGA (1024x768) - Crisp AI</option>
+                <option value="FRAMESIZE_HD">HD (1280x720) - Wide Detail</option>
+              </select>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-400 mt-2.5">
+            Tip: Even if you leave the placeholders above, you can push real Wi-Fi credentials anytime from the <strong>PC Operator Python App</strong> over the USB-TTL cable!
+          </p>
+        </div>
+
+        <!-- Code Display Window -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-[#070a12]">
+          <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+              <span class="ml-2 text-xs font-mono text-slate-300">headband_esp32s3_cam.ino</span>
+            </div>
+          </div>
+          <pre id="esp32-code" class="code-pre p-4 text-xs font-mono text-slate-200 leading-relaxed max-h-[600px] overflow-y-auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: FULL PC OPERATOR PYTHON APPLICATION                -->
+    <!-- ========================================================= -->
+    <section id="tab-python" class="tab-panel hidden space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Full PC Operator's Python Suite</h2>
+            <p class="text-sm text-slate-400">Desktop GUI for Live Rotated Camera Stream, Always-On AI / AlphaLive Bridge, USB &amp; HTTP Wi-Fi Provisioning, and Bluetooth Audio Setup.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="copyCodeBlock('python-code', 'PC Operator Python App')" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition shadow-lg shadow-emerald-500/20">
+              Copy Python App
+            </button>
+            <button onclick="downloadFile('headband_operator.py', document.getElementById('python-code').textContent)" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-semibold text-xs sm:text-sm transition">
+              Download .py
+            </button>
+          </div>
+        </div>
+
+        <!-- Dependencies Install Command -->
+        <div class="rounded-2xl bg-card border border-slate-700/80 p-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+            <span class="text-xs font-mono font-bold text-emerald-400 uppercase">Step 1 &mdash; Install Python Dependencies (Python 3.10+ on Windows / Linux / Pi 5)</span>
+            <button onclick="copyTextValue('pip install opencv-python pillow requests pyserial numpy pyttsx3', 'pip install command')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-emerald-300 transition self-start sm:self-auto">
+              Copy pip Command
+            </button>
+          </div>
+          <div class="bg-surface border border-slate-800 rounded-xl p-3 font-mono text-xs text-emerald-300 overflow-x-auto">
+            pip install opencv-python pillow requests pyserial numpy pyttsx3
+          </div>
+          <div class="mt-2 flex flex-wrap gap-2 text-[11px] text-slate-400">
+            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">Run: <code class="font-mono text-white">python headband_operator.py</code></span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">Auto-saves <code class="font-mono text-white">operator_config.json</code></span>
+            <span class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">No heavy SDK lock-in (uses raw REST for Gemini, Ollama, AlphaLive)</span>
+          </div>
+        </div>
+
+        <!-- Feature Highlights -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <div class="rounded-xl bg-surface border border-slate-800 p-3">
+            <div class="text-xs font-bold text-cyan-300 mb-1">1. Live Camera &amp; Rotation</div>
+            <p class="text-[11px] text-slate-400">Connects to <code class="font-mono">:81/stream</code> (or local webcam), rotates 0&deg;/90&deg;/180&deg;/270&deg; for horizontal mount, controls ESP LED &amp; sensor quality live.</p>
+          </div>
+          <div class="rounded-xl bg-surface border border-slate-800 p-3">
+            <div class="text-xs font-bold text-purple-300 mb-1">2. AI &amp; AlphaLive Port</div>
+            <p class="text-[11px] text-slate-400">Built-in Gemini Vision REST, OpenAI/Ollama local VLM, &amp; custom AlphaLive JSON webhook with motion-gated always-on loop + TTS voice.</p>
+          </div>
+          <div class="rounded-xl bg-surface border border-slate-800 p-3">
+            <div class="text-xs font-bold text-amber-300 mb-1">3. Wi-Fi &amp; USB Provisioning</div>
+            <p class="text-[11px] text-slate-400">Scans nearby Wi-Fi, pushes SSID/Pass straight to ESP32 via USB-TTL or HTTP, and includes a built-in Serial Monitor with auto IP capture.</p>
+          </div>
+          <div class="rounded-xl bg-surface border border-slate-800 p-3">
+            <div class="text-xs font-bold text-emerald-300 mb-1">4. Bluetooth &amp; Audio Deck</div>
+            <p class="text-[11px] text-slate-400">Lists paired/active Bluetooth devices (Windows &amp; Linux/Pi 5), launches OS pairing/audio routing, and tests TTS output into your Sony earpiece.</p>
+          </div>
+        </div>
+
+        <!-- Code Display Window -->
+        <div class="rounded-2xl overflow-hidden border border-slate-800 bg-[#070a12]">
+          <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400/80"></span>
+              <span class="ml-2 text-xs font-mono text-slate-300">headband_operator.py</span>
+            </div>
+            <button onclick="copyCodeBlock('python-code', 'PC Operator Python App')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-emerald-300 transition">
+              Copy All
+            </button>
+          </div>
+          <pre id="python-code" class="code-pre p-4 text-xs font-mono text-slate-200 leading-relaxed max-h-[620px] overflow-y-auto"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 6: INTERACTIVE PRE-FLIGHT & PORTING CHECKLIST         -->
+    <!-- ========================================================= -->
+    <section id="tab-checklist" class="tab-panel hidden space-y-6">
+      <div class="bg-panel/90 border border-slate-800 rounded-3xl p-5 sm:p-7 shadow-xl">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">PC Bench Pre-Flight Checklist</h2>
+            <p class="text-sm text-slate-400">Progress saves automatically in your browser so you can check items off at your desk.</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="checklist-pct" class="text-sm font-mono font-bold text-cyan-300">0% Complete</span>
+            <button onclick="resetChecklist()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700 transition">Reset</button>
+          </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 rounded-full bg-slate-800 overflow-hidden mb-6">
+          <div id="checklist-bar" class="h-full bg-gradient-to-r from-purple-500 via-cyan-400 to-emerald-400 transition-all duration-300" style="width: 0%;"></div>
+        </div>
+
+        <!-- Interactive Checklist Items -->
+        <div id="checklist-items" class="space-y-2.5">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- AlphaLive Porting Note -->
+        <div class="mt-6 rounded-2xl bg-sky-500/10 border border-sky-500/30 p-5">
+          <h3 class="text-sm font-bold text-sky-300 mb-2">Porting Straight Into AlphaLive / Raspberry Pi 5 Later</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Because the ESP32-S3 streams standard HTTP MJPEG (<code class="font-mono text-sky-200">http://alphastrap.local:81/stream</code>) and exposes a single-frame endpoint (<code class="font-mono text-sky-200">http://alphastrap.local/capture</code>), zero firmware changes are needed when moving from your PC to your <strong>Raspberry Pi 5</strong>. Simply point your AlphaLive webhook URL inside the Python Operator App (or run <code class="font-mono text-sky-200">headband_operator.py</code> directly on Pi 5 OS) and pair the Sony Bluetooth board to the Pi.
+          </p>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500 border-t border-slate-800/60 mt-10">
+    Headband Visual AI Rig Blueprint &bull; ESP32-S3-N16R8 + Game Boy Shell + Independent BT Audio + AlphaLive Bridge
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- ANIMATED DEMO SLIDESHOW PRESENTATION OVERLAY              -->
+  <!-- ========================================================= -->
+  <div id="demo-modal" class="fixed inset-0 z-50 hidden h-screen w-screen bg-slate-950/95 backdrop-blur-2xl flex flex-col justify-between overflow-hidden">
+    <!-- Subtle Dynamic Spotlight Backdrop -->
+    <div id="demo-backdrop-glow" class="pointer-events-none fixed inset-0 opacity-45 transition-all duration-700" style="background: radial-gradient(circle at 30% 25%, rgba(168,85,247,0.35), transparent 55%), radial-gradient(circle at 75% 75%, rgba(6,182,212,0.25), transparent 55%);"></div>
+
+    <!-- Top Presentation HUD Bar (Clean Friend-Showcase Mode) -->
+    <div class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-3 pb-2 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <span id="demo-slide-counter" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 font-mono text-xs font-bold">01 / 07</span>
+        <div class="flex items-center gap-2">
+          <!-- Speaking Equalizer Indicator -->
+          <div id="demo-eq" class="eq-paused flex items-end gap-0.5 h-4 w-5">
+            <span class="eq-bar w-1 bg-cyan-400 rounded-full" style="animation-delay:0.0s"></span>
+            <span class="eq-bar w-1 bg-purple-400 rounded-full" style="animation-delay:0.18s"></span>
+            <span class="eq-bar w-1 bg-emerald-400 rounded-full" style="animation-delay:0.34s"></span>
+          </div>
+          <span id="demo-voice-badge" class="text-xs font-mono text-slate-300">Narrator: Google Leda</span>
+        </div>
+      </div>
+
+      <!-- Showcase Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="demo-music-btn" onclick="toggleDemoMusic()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-semibold transition">
+          Music: ON
+        </button>
+        <button id="demo-voice-btn" onclick="toggleDemoVoice()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-semibold transition">
+          Voice: ON
+        </button>
+        <button id="demo-fs-btn" onclick="toggleDemoFullscreen()" class="px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition">
+          Fullscreen
+        </button>
+        <button onclick="closeDemoModal()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/40 text-rose-200 text-xs font-bold transition">
+          Exit &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Main Animated Slide Stage -->
+    <div class="relative z-10 flex-1 min-h-0 max-w-6xl w-full mx-auto px-4 sm:px-6 py-2 sm:py-3 flex items-center overflow-hidden">
+      <div id="demo-stage" class="w-full grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-8 items-center">
+        <!-- Dynamically populated animated visual + copy -->
+      </div>
+    </div>
+
+    <!-- Bottom Caption Bar & Auto-Play Controls -->
+    <div class="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-3 pt-2 border-t border-slate-800/80 space-y-2 flex-shrink-0">
+      <!-- Live Voiceover Subtitle Bar -->
+      <div class="rounded-xl bg-slate-900/85 border border-slate-800 px-3.5 py-2 flex items-start gap-2.5">
+        <span class="px-2 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30 text-[10px] font-mono font-bold text-purple-300 uppercase mt-0.5 flex-shrink-0">LEDA</span>
+        <p id="demo-caption" class="text-xs sm:text-[13px] text-slate-200 leading-snug line-clamp-2"></p>
+      </div>
+
+      <!-- Segmented Slide Progress Dots -->
+      <div id="demo-progress-dots" class="grid grid-cols-7 gap-2"></div>
+
+      <!-- Transport Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <button onclick="demoPrevSlide()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition">
+            &larr; Prev
+          </button>
+          <button id="demo-playpause-btn" onclick="toggleDemoPlayPause()" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs sm:text-sm font-bold transition shadow-lg shadow-cyan-500/20">
+            Pause
+          </button>
+          <button onclick="demoNextSlide()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-semibold text-white transition">
+            Next &rarr;
+          </button>
+          <button onclick="restartDemo()" class="px-3 py-2 rounded-xl bg-slate-800/70 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition">
+            Replay
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3 text-[11px] font-mono text-slate-400">
+          <span id="demo-status-text">Auto-playing showcase...</span>
+          <span class="hidden sm:inline text-slate-600">|</span>
+          <span class="hidden sm:inline">Space / &larr; &rarr; / Esc</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. TOAST NOTIFICATIONS & CLIPBOARD / FILE HELPERS
+    // =========================================================================
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+        : 'bg-slate-900/95 border-cyan-500/50 text-cyan-200';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-2xl text-xs font-semibold backdrop-blur-md transition-all duration-300 ${colors}`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function copyTextValue(text, label = 'Text') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (ok) showToast(`${label} copied to clipboard!`);
+        else showToast(`Could not copy ${label}.`, 'error');
+      } catch (e) {
+        showToast(`Clipboard error: ${e.message}`, 'error');
+      }
+    }
+
+    function copyCodeBlock(elId, label) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      copyTextValue(el.textContent, label);
+    }
+
+    function copyBoardUrl() {
+      const url = document.getElementById('board-manager-url')?.textContent || '';
+      copyTextValue(url, 'Espressif Board Manager URL');
+    }
+
+    function downloadFile(filename, content) {
+      try {
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(`Downloaded ${filename}`);
+      } catch (e) {
+        showToast(`Download error: ${e.message}`, 'error');
+      }
+    }
+
+    // =========================================================================
+    // 2. MAIN NAVIGATION TABS
+    // =========================================================================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.getAttribute('data-tab');
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-slate-800/60 text-slate-300 border border-slate-700/60 hover:bg-slate-800 transition';
+        });
+        btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition';
+        document.querySelectorAll('.tab-panel').forEach(panel => {
+          panel.classList.toggle('hidden', panel.id !== `tab-${target}`);
+        });
+      });
+    });
+
+    // =========================================================================
+    // 3. INTERACTIVE ARCHITECTURE & STRAP INSPECTOR
+    // =========================================================================
+    const archData = {
+      power: {
+        badge: 'POSITION 1 • REAR CENTER',
+        color: 'text-amber-300',
+        title: 'Kado Bar Cartridge (Regulated 5V Power Bank PCB)',
+        summary: 'Upcycled Kado Bar snap shell housing a compact power bank boost board mounted at the rear of the strap to counterbalance the front camera.',
+        bullets: [
+          'Taps regulated ~5.0V directly from the back of the USB output pads to feed the ESP32-S3 5V & GND pins.',
+          'Active ESP32-S3 Wi-Fi camera streaming draws ~180–300mA, keeping auto-shutoff power bank circuits awake.',
+          'Positioned right next to the 13500 cell case so high-current 3.7V input wires stay ultra-short.',
+          'Provides clean counterweight at the back of your head so the Game Boy shell never pulls forward.'
+        ]
+      },
+      cell: {
+        badge: 'POSITION 2 • BACK-LEFT',
+        color: 'text-amber-200',
+        title: '13500 Hot-Swappable Li-Ion Cell Case',
+        summary: 'Spring-loaded AA-sized battery sled holding a 3.7V 13500 Li-ion cell right beside the rear Kado Bar board for instant field swaps.',
+        bullets: [
+          'Swap in a fresh 3.7V 13500 cell in seconds — zero waiting tethered to a wall outlet.',
+          'Popping the cell out acts as a 100% hard physical power disconnect before USB-C flashing on your PC.',
+          'Use a 3.7V Li-ion cell only (never a 1.5V alkaline AA) and verify snug spring contact so it never rattles.',
+          'Short wire run straight into the Kado Bar B+/B- terminals minimizes voltage drop during Wi-Fi TX bursts.'
+        ]
+      },
+      audio: {
+        badge: 'POSITION 3 • LEFT TEMPLE',
+        color: 'text-cyan-300',
+        title: 'Sony Bluetooth Audio Enclosure',
+        summary: 'Standalone Sony Bluetooth headset PCB with intact onboard electret mic, slide power switch, Micro-USB charger, and 3.5mm audio jack.',
+        bullets: [
+          'Completely decoupled from the ESP32-S3 — zero GPIO overhead, zero I2S wiring, zero Wi-Fi/audio stalls.',
+          'Plug-and-play 3.5mm jack supports an earpiece today or a switchable earpiece + speaker rig later.',
+          'Built-in mic sits cleanly on your left temple for natural voice queries to your PC or Raspberry Pi 5.',
+          'Pairs directly to your PC during desk testing and moves effortlessly to Raspberry Pi 5 / AlphaLive.'
+        ]
+      },
+      esp32: {
+        badge: 'POSITION 4 • FRONT CENTER',
+        color: 'text-purple-300',
+        title: 'Game Boy Cartridge Shell + ESP32-S3-N16R8 CAM',
+        summary: 'Horizontal ESP32-S3-N16R8 CAM with OV3660 sensor nestled inside a purple Game Boy cartridge case dead-center at eye level.',
+        bullets: [
+          '8MB OPI PSRAM handles double-buffered hardware JPEG streaming (:81/stream) with zero SD card needed.',
+          'Mounted horizontally along the forehead band; PC Operator App rotates frames 90° automatically.',
+          'Black top-edge Wi-Fi antenna tab stays exposed outside the shell for strong 2.4 GHz range.',
+          'Onboard WS2812 RGB LED (GPIO 48) gives instant visual status (Yellow boot, Blue Wi-Fi, Green live, Red error).'
+        ]
+      },
+      olight: {
+        badge: 'POSITION 5 • RIGHT SIDE',
+        color: 'text-yellow-300',
+        title: 'Standard Olight Arkfeld (Right Headlamp Mount)',
+        summary: 'Maintains the headlamp strap as a real everyday flashlight while acting as an on-demand studio/night illuminator for your AI camera.',
+        bullets: [
+          'Runs on its own internal Olight battery — zero drain on your 13500 ESP32 camera cell.',
+          'Moonlight & low-flood modes light up dark crawlspaces, breaker panels, or engine bays for crisp AI OCR.',
+          'Balances the left-temple Sony enclosure and back-left 13500 cell for even left/right weight distribution.',
+          'Angle slightly forward so the bright spill lights your target without hitting the front OV3660 lens directly.'
+        ]
+      },
+      pcapp: {
+        badge: 'COMPUTE • DESK OPERATOR',
+        color: 'text-emerald-300',
+        title: 'PC Operator Python Suite (headband_operator.py)',
+        summary: 'Cross-platform Tkinter + OpenCV desktop hub for viewing rotated video, gating AI calls on motion, pushing Wi-Fi credentials, and testing BT voice.',
+        bullets: [
+          'Connects directly to http://alphastrap.local:81/stream (or local webcam) with 0°/90°/180°/270° rotation.',
+          'Built-in motion delta gate prevents burning AI API tokens when you are looking at a static scene.',
+          'USB-TTL Serial Monitor automatically detects the ESP32 IP address and pushes Wi-Fi credentials without recompiling.',
+          'Routes AI spoken responses straight into your system Bluetooth earpiece via offline TTS.'
+        ]
+      },
+      alphalive: {
+        badge: 'INTELLIGENCE • CLOUD & PI 5',
+        color: 'text-sky-300',
+        title: 'AI Vision Backends & AlphaLive Bridge',
+        summary: 'Open REST pipeline supporting Gemini Vision, local Ollama/OpenAI VLMs, and custom AlphaLive webhooks with zero firmware lock-in.',
+        bullets: [
+          'Switch between Gemini Vision, local Ollama, or your AlphaLive webhook with a single dropdown.',
+          'Because the ESP32 serves standard HTTP MJPEG + /capture, moving from PC to Raspberry Pi 5 needs zero reflashing.',
+          'Concise wearable persona returns 1–3 spoken sentences optimized for hands-free listening.',
+          'Supports both manual button/hotkey triggers and continuous Always-Active scene monitoring.'
+        ]
+      }
+    };
+
+    function selectArchNode(key) {
+      const data = archData[key];
+      if (!data) return;
+
+      document.querySelectorAll('.strap-node, .arch-node').forEach(el => {
+        const active = el.getAttribute('data-arch') === key;
+        el.classList.toggle('ring-2', active);
+        el.classList.toggle('ring-cyan-400/70', active);
+        el.classList.toggle('border-cyan-400', active);
+      });
+
+      const box = document.getElementById('arch-inspector');
+      if (!box) return;
+      box.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="text-[11px] font-mono font-bold uppercase tracking-wider ${data.color}">${data.badge}</span>
+          <span class="text-[11px] font-mono text-slate-500">ACTIVE MODULE INSPECTOR</span>
+        </div>
+        <h3 class="text-lg sm:text-xl font-bold text-white mb-1.5">${data.title}</h3>
+        <p class="text-xs sm:text-sm text-slate-300 mb-4">${data.summary}</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+          ${data.bullets.map(b => `
+            <div class="flex items-start gap-2.5 p-3 rounded-xl bg-card/70 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+              <span class="text-cyan-400 font-bold mt-0.5">&#9656;</span>
+              <span>${b}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    window.selectArchNode = selectArchNode;
+    // 4. INTERACTIVE ESP32-S3-N16R8 PINOUT TABLE
+    // =========================================================================
+    const pinsData = [
+      { pin: '5V', cat: 'power', role: '5V Regulated Input', note: 'Wire Kado Bar USB +5V here (with inline disconnect switch).' },
+      { pin: 'GND', cat: 'power', role: 'Common Ground', note: 'Wire Kado Bar GND and optional button ground here.' },
+      { pin: '3V3', cat: 'power', role: '3.3V Regulated Rail', note: 'DO NOT connect raw 3.7V LiPo here. Max 3.3V output only.' },
+      { pin: 'GPIO 48', cat: 'power', role: 'Onboard WS2812 RGB LED', note: 'Used by firmware for boot/Wi-Fi/stream/AI status colors.' },
+      { pin: 'GPIO 1', cat: 'free', role: 'FREE (ADC1_CH0 / Touch)', note: 'Pre-configured in firmware as optional Headband Trigger Button (to GND).' },
+      { pin: 'GPIO 2', cat: 'free', role: 'FREE (ADC1_CH1 / LED)', note: 'Safe for optional battery voltage divider or secondary button.' },
+      { pin: 'GPIO 14', cat: 'free', role: 'FREE General I/O', note: 'Clean spare pin for buzzer, external LED, or toggle.' },
+      { pin: 'GPIO 21', cat: 'free', role: 'FREE General I/O', note: 'Clean spare pin (I2C/I2S capable if adding sensors later).' },
+      { pin: 'GPIO 47', cat: 'free', role: 'FREE General I/O', note: 'Clean spare pin for future headband expansion.' },
+      { pin: 'GPIO 41 / 42', cat: 'free', role: 'FREE (JTAG MTDI/MTMS)', note: 'Available if not using hardware JTAG debugging.' },
+      { pin: 'GPIO 4 / 5', cat: 'camera', role: 'CAM_SIOD / CAM_SIOC', note: 'Internal camera I2C control bus (OV3660/OV2640).' },
+      { pin: 'GPIO 6 / 7', cat: 'camera', role: 'CAM_VSYNC / CAM_HREF', note: 'Internal camera frame/line sync signals.' },
+      { pin: 'GPIO 13 / 15', cat: 'camera', role: 'CAM_PCLK / CAM_XCLK', note: 'Internal camera pixel & master clock (20MHz).' },
+      { pin: 'GPIO 8-12, 16-18', cat: 'camera', role: 'CAM_Y2 through CAM_Y9', note: '8-bit parallel DVP camera data lines (wired internally).' },
+      { pin: 'GPIO 35 / 36 / 37', cat: 'reserved', role: 'INTERNAL OPI PSRAM', note: 'DO NOT TOUCH — touching these crashes the 8MB PSRAM immediately.' },
+      { pin: 'GPIO 38 / 39 / 40', cat: 'reserved', role: 'Onboard SD Card Slot', note: 'Reserved for SD_CMD, SD_CLK, SD_DATA (unused in streaming mode).' },
+      { pin: 'GPIO 19 / 20', cat: 'reserved', role: 'USB-C OTG (D- / D+)', note: 'Left USB-C native OTG port data lines.' },
+      { pin: 'GPIO 43 / 44', cat: 'reserved', role: 'USB-C TTL (U0TXD/RXD)', note: 'Right USB-C CH340C flashing & Serial provisioning port.' }
+    ];
+
+    function filterPins(cat) {
+      document.querySelectorAll('.pin-filter-btn').forEach(btn => {
+        if (btn.getAttribute('data-pinfilter') === cat) {
+          btn.className = 'pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
+        } else {
+          btn.className = 'pin-filter-btn px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
+        }
+      });
+
+      const grid = document.getElementById('pinout-grid');
+      const filtered = cat === 'all' ? pinsData : pinsData.filter(p => p.cat === cat);
+
+      const styleMap = {
+        power: 'border-amber-500/40 bg-amber-500/5 text-amber-300',
+        free: 'border-emerald-500/40 bg-emerald-500/5 text-emerald-300',
+        camera: 'border-purple-500/40 bg-purple-500/5 text-purple-300',
+        reserved: 'border-rose-500/40 bg-rose-500/5 text-rose-300'
+      };
+
+      grid.innerHTML = filtered.map(p => `
+        <div class="rounded-2xl border p-3.5 ${styleMap[p.cat]}">
+          <div class="flex items-center justify-between gap-2 mb-1">
+            <span class="font-mono font-bold text-sm text-white">${p.pin}</span>
+            <span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-md bg-surface/80 border border-current/20">${p.cat}</span>
+          </div>
+          <div class="text-xs font-semibold text-slate-200 mb-1">${p.role}</div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${p.note}</p>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 5. FULL ESP32-S3 FIRMWARE GENERATOR (ZERO THIRD-PARTY LIBS)
+    // =========================================================================
+    function renderEsp32Firmware() {
+      const ssid = (document.getElementById('cfg-ssid').value || 'YOUR_WIFI_SSID').replace(/"/g, '\\"');
+      const pass = (document.getElementById('cfg-pass').value || 'YOUR_WIFI_PASSWORD').replace(/"/g, '\\"');
+      const host = (document.getElementById('cfg-host').value || 'alphastrap').replace(/[^a-zA-Z0-9-]/g, '');
+      const res  = document.getElementById('cfg-res').value || 'FRAMESIZE_SVGA';
+
+      const firmware = `/*
+ * ============================================================================
+ * HEADBAND VISUAL AI RIG — ESP32-S3-N16R8 CAM FIRMWARE (v2.0)
+ * ============================================================================
+ * Target Board : ESP32-S3-WROOM-1 N16R8 CAM (Dual USB-C: OTG + CH340C TTL)
+ * Camera       : OV3660 (3MP) / OV2640 (2MP) Hardware JPEG
+ * Features     :
+ *   - Dedicated MJPEG Video Stream on Port 81  -> http://<ip>:81/stream
+ *   - Control, Capture & Status API on Port 80 -> /status, /capture, /control, /wifi
+ *   - NVS Flash Wi-Fi Persistence (Preferences) + USB-TTL Live Wi-Fi Provisioning
+ *   - mDNS Discovery -> http://${host}.local
+ *   - Onboard WS2812 RGB Status LED (GPIO 48) + Optional Inspect Button (GPIO 1)
+ *
+ * Arduino IDE Config (CRITICAL):
+ *   - Board            : ESP32S3 Dev Module
+ *   - Flash Size       : 16MB (128Mb)
+ *   - PSRAM            : OPI PSRAM  <-- REQUIRED!
+ *   - Partition Scheme : 16M Flash (3MB APP/9.9MB FATFS) or Huge APP
+ *   - USB CDC On Boot  : Disabled (when using right-side TTL USB-C port)
+ * ============================================================================
+ */
+
+#include "esp_camera.h"
+#include "esp_http_server.h"
+#include <WiFi.h>
+#include <ESPmDNS.h>
+#include <Preferences.h>
+
+// -------- Default Fallback Credentials (overridden once provisioned via PC App) --------
+const char* DEFAULT_WIFI_SSID = "${ssid}";
+const char* DEFAULT_WIFI_PASS = "${pass}";
+const char* MDNS_HOSTNAME     = "${host}";
+
+// -------- Exact Pinout for ESP32-S3-N16R8 CAM --------
+#define PWDN_GPIO_NUM   -1
+#define RESET_GPIO_NUM  -1
+#define XCLK_GPIO_NUM   15
+#define SIOD_GPIO_NUM    4
+#define SIOC_GPIO_NUM    5
+#define Y9_GPIO_NUM     16
+#define Y8_GPIO_NUM     17
+#define Y7_GPIO_NUM     18
+#define Y6_GPIO_NUM     12
+#define Y5_GPIO_NUM     10
+#define Y4_GPIO_NUM      8
+#define Y3_GPIO_NUM      9
+#define Y2_GPIO_NUM     11
+#define VSYNC_GPIO_NUM   6
+#define HREF_GPIO_NUM    7
+#define PCLK_GPIO_NUM   13
+
+// -------- Onboard LED & Optional Headband Trigger Button --------
+#define RGB_LED_PIN        48
+#define SWAP_LED_RG        true  // Set true if green/red are swapped on your clone's WS2812 LED
+#define LED_BRIGHTNESS_PCT 10    // Default 10% brightness for all normal status lights
+#define LED_IDLE_FADE_MS   30000 // Fade out to blank after 30s if status hasn't changed
+#define LED_FADE_STEP_MS   1000  // Smooth 1s fade duration
+#define DARK_LUMA_THRESH   14    // Average brightness (0-255) considered totally dark
+#define DARK_CHECK_MS      1500  // How often to sample frame brightness
+#define TRIGGER_BTN_PIN    1     // Wire tactile button between GPIO 1 and GND (optional)
+
+// -------- Global Runtime State & MJPEG Stream Constants --------
+Preferences   prefs;
+httpd_handle_t control_httpd = NULL;
+httpd_handle_t stream_httpd  = NULL;
+
+bool     cameraReady   = false;
+bool     wifiConnected = false;
+bool     streamActive  = false;
+String   sensorModel   = "UNKNOWN";
+String   currentSSID   = "";
+String   currentPass   = "";
+uint32_t triggerCount  = 0;
+uint32_t lastBtnMs     = 0;
+
+// -------- LED State & Darkness Auto-Light Globals --------
+uint8_t  curLedR         = 0;
+uint8_t  curLedG         = 0;
+uint8_t  curLedB         = 0;
+uint32_t ledLastUpdateMs = 0;
+bool     ledFadedOut     = false;
+bool     wifiBlinkRed    = false;
+bool     blinkOn         = false;
+uint32_t lastBlinkMs     = 0;
+bool     darkWhiteActive = false;
+uint32_t lastDarkCheckMs = 0;
+
+// -------- MJPEG Stream HTTP Constants --------
+#define PART_BOUNDARY "123456789000000000000987654321"
+static const char* STREAM_CONTENT_TYPE = "multipart/x-mixed-replace;boundary=" PART_BOUNDARY;
+static const char* STREAM_BOUNDARY     = "\\r\\n--" PART_BOUNDARY "\\r\\n";
+static const char* STREAM_PART         = "Content-Type: image/jpeg\\r\\nContent-Length: %u\\r\\n\\r\\n";
+
+// Write raw PWM values to onboard WS2812 RGB LED (handles R/G channel swap)
+void writeRawLED(uint8_t r, uint8_t g, uint8_t b) {
+  #ifdef RGB_LED_PIN
+  if (SWAP_LED_RG) {
+    neopixelWrite(RGB_LED_PIN, g, r, b);
+  } else {
+    neopixelWrite(RGB_LED_PIN, r, g, b);
+  }
+  #endif
+}
+
+// Set normal status LED scaled by LED_BRIGHTNESS_PCT (resets 30s idle fade timer)
+void setStatusLED(uint8_t r, uint8_t g, uint8_t b) {
+  curLedR = (uint8_t)((r * LED_BRIGHTNESS_PCT) / 100);
+  curLedG = (uint8_t)((g * LED_BRIGHTNESS_PCT) / 100);
+  curLedB = (uint8_t)((b * LED_BRIGHTNESS_PCT) / 100);
+  if (r > 0 && curLedR == 0) curLedR = 1;
+  if (g > 0 && curLedG == 0) curLedG = 1;
+  if (b > 0 && curLedB == 0) curLedB = 1;
+  ledLastUpdateMs = millis();
+  ledFadedOut = false;
+  if (!darkWhiteActive) {
+    writeRawLED(curLedR, curLedG, curLedB);
+  }
+}
+
+// Check camera frame brightness and trigger 100% white fill light in total darkness
+void updateDarknessLight() {
+  if (!cameraReady || streamActive || (millis() - lastDarkCheckMs) < DARK_CHECK_MS) return;
+  lastDarkCheckMs = millis();
+
+  camera_fb_t* fb = esp_camera_fb_get();
+  if (!fb) return;
+
+  // Approximate brightness using JPEG byte sampling (fast, zero PSRAM decode overhead)
+  uint32_t sum = 0;
+  uint32_t samples = 0;
+  uint32_t step = (fb->len > 2048) ? (fb->len / 256) : 1;
+  for (size_t i = 0; i < fb->len; i += step) {
+    sum += fb->buf[i];
+    samples++;
+  }
+  size_t len = fb->len;
+  esp_camera_fb_return(fb);
+
+  // Totally dark JPEG frames compress very small and have low average byte entropy
+  uint32_t avg = samples ? (sum / samples) : 128;
+  bool isTotallyDark = (len < 3200 && avg < DARK_LUMA_THRESH + 40);
+
+  if (isTotallyDark && !darkWhiteActive) {
+    darkWhiteActive = true;
+    ledFadedOut = false;
+    writeRawLED(255, 255, 255); // 100% bright white fill light
+  } else if (!isTotallyDark && darkWhiteActive) {
+    darkWhiteActive = false;
+    ledLastUpdateMs = millis();
+    writeRawLED(0, 0, 0);       // Auto turn off when view brightens
+    curLedR = curLedG = curLedB = 0;
+  }
+}
+
+// Handle 30s idle fade-out & slow red blink when Wi-Fi is disconnected
+void updateLedEffects() {
+  if (darkWhiteActive) {
+    writeRawLED(255, 255, 255);
+    return;
+  }
+
+  // Slow flashing red when Wi-Fi is disconnected (1s on / 1s off)
+  if (wifiBlinkRed) {
+    if ((millis() - lastBlinkMs) >= 1000) {
+      lastBlinkMs = millis();
+      blinkOn = !blinkOn;
+      if (blinkOn) {
+        uint8_t rr = (uint8_t)((255 * LED_BRIGHTNESS_PCT) / 100);
+        if (rr == 0) rr = 1;
+        writeRawLED(rr, 0, 0);
+      } else {
+        writeRawLED(0, 0, 0);
+      }
+    }
+    return;
+  }
+
+  // Fade out to blank if status LED hasn't changed for 30 seconds
+  if (!ledFadedOut && (curLedR > 0 || curLedG > 0 || curLedB > 0)) {
+    uint32_t elapsed = millis() - ledLastUpdateMs;
+    if (elapsed >= LED_IDLE_FADE_MS) {
+      uint32_t fadeElapsed = elapsed - LED_IDLE_FADE_MS;
+      if (fadeElapsed >= LED_FADE_STEP_MS) {
+        ledFadedOut = true;
+        writeRawLED(0, 0, 0);
+      } else {
+        float scale = 1.0f - ((float)fadeElapsed / (float)LED_FADE_STEP_MS);
+        writeRawLED((uint8_t)(curLedR * scale), (uint8_t)(curLedG * scale), (uint8_t)(curLedB * scale));
+      }
+    }
+  }
+}
+
+// -------- Initialize OV3660 / OV2640 Camera --------
+bool initCamera() {
+  camera_config_t config = {};
+  config.ledc_channel = LEDC_CHANNEL_0;
+  config.ledc_timer   = LEDC_TIMER_0;
+  config.pin_d0       = Y2_GPIO_NUM;
+  config.pin_d1       = Y3_GPIO_NUM;
+  config.pin_d2       = Y4_GPIO_NUM;
+  config.pin_d3       = Y5_GPIO_NUM;
+  config.pin_d4       = Y6_GPIO_NUM;
+  config.pin_d5       = Y7_GPIO_NUM;
+  config.pin_d6       = Y8_GPIO_NUM;
+  config.pin_d7       = Y9_GPIO_NUM;
+  config.pin_xclk     = XCLK_GPIO_NUM;
+  config.pin_pclk     = PCLK_GPIO_NUM;
+  config.pin_vsync    = VSYNC_GPIO_NUM;
+  config.pin_href     = HREF_GPIO_NUM;
+  config.pin_sccb_sda = SIOD_GPIO_NUM;
+  config.pin_sccb_scl = SIOC_GPIO_NUM;
+  config.pin_pwdn     = PWDN_GPIO_NUM;
+  config.pin_reset    = RESET_GPIO_NUM;
+  config.xclk_freq_hz = 20000000;
+  config.pixel_format = PIXFORMAT_JPEG;
+  config.frame_size   = ${res};
+  config.jpeg_quality = 12;
+  config.fb_count     = 2;
+  config.fb_location  = CAMERA_FB_IN_PSRAM;
+  config.grab_mode    = CAMERA_GRAB_LATEST;
+
+  if (!psramFound()) {
+    Serial.println("ERR:OPI PSRAM not detected! Check Arduino IDE -> PSRAM -> OPI PSRAM");
+    return false;
+  }
+
+  esp_err_t err = esp_camera_init(&config);
+  if (err != ESP_OK) {
+    Serial.printf("ERR:esp_camera_init failed (0x%x)\\n", err);
+    return false;
+  }
+
+  sensor_t* s = esp_camera_sensor_get();
+  if (s) {
+    if (s->id.PID == OV3660_PID) {
+      sensorModel = "OV3660";
+      s->set_vflip(s, 1);       // OV3660 defaults upside-down on most modules
+      s->set_brightness(s, 1);
+      s->set_saturation(s, -1);
+    } else if (s->id.PID == OV2640_PID) {
+      sensorModel = "OV2640";
+    } else if (s->id.PID == OV5640_PID) {
+      sensorModel = "OV5640";
+    } else {
+      sensorModel = "PID_0x" + String(s->id.PID, HEX);
+    }
+  }
+  Serial.println("CAM_OK:" + sensorModel);
+  return true;
+}
+
+// -------- Connect Wi-Fi Using Stored NVS Credentials --------
+void connectWiFi(bool allowWait = true) {
+  wifiConnected = false;
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_STA);
+  WiFi.setSleep(false);  // Disable Wi-Fi modem sleep for low-latency streaming
+
+  // Apply Static IP ONLY when connecting to "Imagination Station"
+  if (currentSSID == "Imagination Station") {
+    IPAddress staticIP(192, 168, 2, 64);
+    IPAddress gateway(192, 168, 2, 1);
+    IPAddress subnet(255, 255, 255, 0);
+    IPAddress dns(8, 8, 8, 8);
+    if (WiFi.config(staticIP, gateway, subnet, dns)) {
+      Serial.println("WIFI_STATIC:192.168.2.64");
+    }
+  } else {
+    WiFi.config(INADDR_NONE, INADDR_NONE, INADDR_NONE); // Normal DHCP for all other networks
+  }
+
+  if (currentSSID.length() == 0 || currentSSID == "YOUR_WIFI_SSID") {
+    Serial.println("WIFI_WAIT:No Wi-Fi configured. Send WIFI:ssid|password via Serial.");
+    setStatusLED(0, 15, 40); // Dim Blue = awaiting provisioning
+    return;
+  }
+
+  Serial.println("WIFI_CONNECTING:" + currentSSID);
+  setStatusLED(0, 20, 45); // Blue = connecting
+  WiFi.begin(currentSSID.c_str(), currentPass.c_str());
+
+  if (allowWait) {
+    uint32_t startMs = millis();
+    while (WiFi.status() != WL_CONNECTED && (millis() - startMs) < 15000) {
+      delay(300);
+      Serial.print(".");
+    }
+    Serial.println();
+  }
+
+  if (WiFi.status() == WL_CONNECTED) {
+    wifiConnected = true;
+    wifiBlinkRed = false;
+    MDNS.end();
+    MDNS.begin(MDNS_HOSTNAME);
+    setStatusLED(0, 255, 0); // Solid Green (10%) = Ready
+    Serial.println("IP:" + WiFi.localIP().toString());
+    Serial.println("STREAM_URL:http://" + WiFi.localIP().toString() + ":81/stream");
+  } else {
+    wifiBlinkRed = true; // Slow flashing red (10%) when disconnected
+    Serial.println("WIFI_FAIL:Check credentials or send WIFI:ssid|password");
+  }
+}
+
+// -------- Build JSON Status Telemetry --------
+String buildStatusJson() {
+  sensor_t* s = esp_camera_sensor_get();
+  String json = "{";
+  json += "\\"device\\":\\"headband-esp32s3\\",";
+  json += "\\"hostname\\":\\"" + String(MDNS_HOSTNAME) + ".local\\",";
+  json += "\\"wifi_connected\\":" + String(wifiConnected ? "true" : "false") + ",";
+  json += "\\"ssid\\":\\"" + currentSSID + "\\",";
+  json += "\\"ip\\":\\"" + (wifiConnected ? WiFi.localIP().toString() : String("0.0.0.0")) + "\\",";
+  json += "\\"rssi\\":" + String(wifiConnected ? WiFi.RSSI() : 0) + ",";
+  json += "\\"camera_ready\\":" + String(cameraReady ? "true" : "false") + ",";
+  json += "\\"sensor\\":\\"" + sensorModel + "\\",";
+  json += "\\"framesize\\":" + String(s ? s->status.framesize : 0) + ",";
+  json += "\\"quality\\":" + String(s ? s->status.quality : 0) + ",";
+  json += "\\"vflip\\":" + String(s ? s->status.vflip : 0) + ",";
+  json += "\\"hmirror\\":" + String(s ? s->status.hmirror : 0) + ",";
+  json += "\\"psram_free\\":" + String(ESP.getFreePsram()) + ",";
+  json += "\\"heap_free\\":" + String(ESP.getFreeHeap()) + ",";
+  json += "\\"trigger_count\\":" + String(triggerCount) + ",";
+  json += "\\"uptime_sec\\":" + String(millis() / 1000);
+  json += "}";
+  return json;
+}
+
+// -------- HTTP Handlers (Port 80 Control + Port 81 MJPEG Stream) --------
+static esp_err_t status_handler(httpd_req_t* req) {
+  String json = buildStatusJson();
+  httpd_resp_set_type(req, "application/json");
+  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+  return httpd_resp_send(req, json.c_str(), json.length());
+}
+
+static esp_err_t capture_handler(httpd_req_t* req) {
+  if (!cameraReady) {
+    httpd_resp_send_500(req);
+    return ESP_FAIL;
+  }
+  camera_fb_t* fb = esp_camera_fb_get();
+  if (!fb) {
+    httpd_resp_send_500(req);
+    return ESP_FAIL;
+  }
+  httpd_resp_set_type(req, "image/jpeg");
+  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+  esp_err_t res = httpd_resp_send(req, (const char*)fb->buf, fb->len);
+  esp_camera_fb_return(fb);
+  return res;
+}
+
+static esp_err_t control_handler(httpd_req_t* req) {
+  char buf[128];
+  if (httpd_req_get_url_query_str(req, buf, sizeof(buf)) == ESP_OK) {
+    char var[32], val[32];
+    if (httpd_query_key_value(buf, "var", var, sizeof(var)) == ESP_OK &&
+        httpd_query_key_value(buf, "val", val, sizeof(val)) == ESP_OK) {
+      int v = atoi(val);
+      sensor_t* s = esp_camera_sensor_get();
+      if (strcmp(var, "led") == 0) {
+        if (v == 0) setStatusLED(0, 0, 0);
+        else if (v == 1) setStatusLED(0, 35, 0);
+        else if (v == 2) setStatusLED(0, 20, 45);
+        else if (v == 3) setStatusLED(35, 0, 45);
+        else if (v == 4) setStatusLED(45, 0, 0);
+      } else if (s) {
+        if (strcmp(var, "framesize") == 0) s->set_framesize(s, (framesize_t)v);
+        else if (strcmp(var, "quality") == 0) s->set_quality(s, v);
+        else if (strcmp(var, "vflip") == 0) s->set_vflip(s, v);
+        else if (strcmp(var, "hmirror") == 0) s->set_hmirror(s, v);
+        else if (strcmp(var, "brightness") == 0) s->set_brightness(s, v);
+      }
+      httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+      return httpd_resp_send(req, "OK", 2);
+    }
+  }
+  httpd_resp_send_404(req);
+  return ESP_FAIL;
+}
+
+static esp_err_t wifi_handler(httpd_req_t* req) {
+  char buf[192];
+  if (httpd_req_get_url_query_str(req, buf, sizeof(buf)) == ESP_OK) {
+    char ssidBuf[64] = {0}, passBuf[64] = {0};
+    if (httpd_query_key_value(buf, "ssid", ssidBuf, sizeof(ssidBuf)) == ESP_OK) {
+      httpd_query_key_value(buf, "pass", passBuf, sizeof(passBuf));
+      currentSSID = String(ssidBuf);
+      currentPass = String(passBuf);
+      prefs.begin("headband", false);
+      prefs.putString("ssid", currentSSID);
+      prefs.putString("pass", currentPass);
+      prefs.end();
+      httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+      httpd_resp_send(req, "WIFI_SAVED_REBOOTING", 20);
+      delay(300);
+      ESP.restart();
+      return ESP_OK;
+    }
+  }
+  httpd_resp_send_404(req);
+  return ESP_FAIL;
+}
+
+static esp_err_t stream_handler(httpd_req_t* req) {
+  if (!cameraReady) return ESP_FAIL;
+  camera_fb_t* fb = NULL;
+  esp_err_t res = ESP_OK;
+  char part_buf[64];
+
+  res = httpd_resp_set_type(req, STREAM_CONTENT_TYPE);
+  if (res != ESP_OK) return res;
+  httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+
+  streamActive = true;
+  while (true) {
+    fb = esp_camera_fb_get();
+    if (!fb) {
+      res = ESP_FAIL;
+      break;
+    }
+    res = httpd_resp_send_chunk(req, STREAM_BOUNDARY, strlen(STREAM_BOUNDARY));
+    if (res == ESP_OK) {
+      size_t hlen = snprintf(part_buf, 64, STREAM_PART, fb->len);
+      res = httpd_resp_send_chunk(req, part_buf, hlen);
+    }
+    if (res == ESP_OK) {
+      res = httpd_resp_send_chunk(req, (const char*)fb->buf, fb->len);
+    }
+    esp_camera_fb_return(fb);
+    fb = NULL;
+    if (res != ESP_OK) break;
+  }
+  streamActive = false;
+  return res;
+}
+
+void startServers() {
+  httpd_config_t config = HTTPD_DEFAULT_CONFIG();
+  config.server_port = 80;
+
+  httpd_uri_t status_uri  = { "/status",  HTTP_GET, status_handler,  NULL };
+  httpd_uri_t capture_uri = { "/capture", HTTP_GET, capture_handler, NULL };
+  httpd_uri_t control_uri = { "/control", HTTP_GET, control_handler, NULL };
+  httpd_uri_t wifi_uri    = { "/wifi",    HTTP_GET, wifi_handler,    NULL };
+
+  if (httpd_start(&control_httpd, &config) == ESP_OK) {
+    httpd_register_uri_handler(control_httpd, &status_uri);
+    httpd_register_uri_handler(control_httpd, &capture_uri);
+    httpd_register_uri_handler(control_httpd, &control_uri);
+    httpd_register_uri_handler(control_httpd, &wifi_uri);
+  }
+
+  config.server_port = 81;
+  config.ctrl_port += 1;
+  httpd_uri_t stream_uri = { "/stream", HTTP_GET, stream_handler, NULL };
+  if (httpd_start(&stream_httpd, &config) == ESP_OK) {
+    httpd_register_uri_handler(stream_httpd, &stream_uri);
+  }
+}
+
+// -------- Serial Provisioning Command Parser (PC Operator App -> TTL USB) --------
+void handleSerialCommands() {
+  if (!Serial.available()) return;
+  String line = Serial.readStringUntil('\\n');
+  line.trim();
+  if (line.length() == 0) return;
+
+  if (line.startsWith("WIFI:")) {
+    String payload = line.substring(5);
+    int sep = payload.indexOf('|');
+    if (sep > 0) {
+      currentSSID = payload.substring(0, sep);
+      currentPass = payload.substring(sep + 1);
+      prefs.begin("headband", false);
+      prefs.putString("ssid", currentSSID);
+      prefs.putString("pass", currentPass);
+      prefs.end();
+      Serial.println("WIFI_SAVED:" + currentSSID);
+      Serial.println("REBOOTING");
+      delay(200);
+      ESP.restart();
+    } else {
+      Serial.println("ERR:Use format WIFI:ssid|password");
+    }
+  } else if (line == "STATUS") {
+    Serial.println("STATUS:" + buildStatusJson());
+  } else if (line.startsWith("LED:")) {
+    int r = 0, g = 0, b = 0;
+    sscanf(line.c_str() + 4, "%d,%d,%d", &r, &g, &b);
+    setStatusLED(constrain(r, 0, 255), constrain(g, 0, 255), constrain(b, 0, 255));
+    Serial.println("LED_OK");
+  } else if (line == "REBOOT") {
+    Serial.println("REBOOTING");
+    delay(200);
+    ESP.restart();
+  } else {
+    Serial.println("HELP:Commands -> WIFI:ssid|pass | STATUS | LED:r,g,b | REBOOT");
+  }
+}
+
+void setup() {
+  Serial.begin(115200);
+  delay(400);
+  Serial.println("\\n=== HEADBAND ESP32-S3 AI CAM BOOT ===");
+
+  setStatusLED(35, 25, 0); // Yellow = booting
+  pinMode(TRIGGER_BTN_PIN, INPUT_PULLUP);
+
+  // Load saved Wi-Fi from NVS Flash
+  prefs.begin("headband", true);
+  currentSSID = prefs.getString("ssid", DEFAULT_WIFI_SSID);
+  currentPass = prefs.getString("pass", DEFAULT_WIFI_PASS);
+  prefs.end();
+
+  cameraReady = initCamera();
+  if (!cameraReady) {
+    setStatusLED(50, 0, 0); // Red = Camera Init Error
+  }
+
+  connectWiFi(true);
+  startServers();
+  Serial.println("STATUS:" + buildStatusJson());
+}
+
+void loop() {
+  handleSerialCommands();
+
+  // Optional headband physical trigger button (GPIO 1 -> GND)
+  if (digitalRead(TRIGGER_BTN_PIN) == LOW && (millis() - lastBtnMs) > 600) {
+    lastBtnMs = millis();
+    triggerCount++;
+    Serial.printf("BTN_TRIGGER:%u\\n", triggerCount);
+    setStatusLED(35, 0, 45); // Purple flash
+    delay(120);
+    setStatusLED(wifiConnected ? 0 : 0, wifiConnected ? 35 : 0, 0);
+  }
+
+  // Keep Wi-Fi connection status accurate
+  if (wifiConnected && WiFi.status() != WL_CONNECTED) {
+    wifiConnected = false;
+    wifiBlinkRed = true; // Slow flashing red = Wi-Fi dropped
+    Serial.println("WIFI_DROPPED");
+  } else if (!wifiConnected && WiFi.status() == WL_CONNECTED) {
+    wifiConnected = true;
+    wifiBlinkRed = false;
+    setStatusLED(0, 255, 0);
+    Serial.println("IP:" + WiFi.localIP().toString());
+  }
+
+  updateDarknessLight();
+  updateLedEffects();
+
+  delay(20);
+}
+`;
+      document.getElementById('esp32-code').textContent = firmware;
+    }
+
+    // =========================================================================
+    // 6. FULL PC OPERATOR PYTHON APPLICATION SOURCE CODE
+    // =========================================================================
+    const pythonOperatorCode = `#!/usr/bin/env python3
+"""
+===============================================================================
+HEADBAND VISUAL AI RIG — PC OPERATOR SUITE (headband_operator.py)
+===============================================================================
+Full desktop control station for your ESP32-S3-N16R8 Headband AI Camera.
+Designed for PC desk testing & easy porting to Raspberry Pi 5 / AlphaLive.
+
+Features:
+  1. Live Camera Viewer : Connects to ESP32 MJPEG (:81/stream) or USB webcam,
+     rotates 0/90/180/270 deg (for horizontal Game Boy shell mount), mirrors,
+     measures motion delta, saves snapshots, and tunes ESP32 sensor/LED live.
+  2. AI & AlphaLive Hub : Built-in REST clients for Gemini Vision, OpenAI /
+     Ollama local VLMs, and Custom AlphaLive JSON Webhooks, with an Always-On
+     motion-gated watchdog loop + offline TTS voice readout to your BT earpiece.
+  3. Wi-Fi Provisioning : Scans PC Wi-Fi networks, pushes SSID/Password to the
+     ESP32-S3 over USB-TTL (CH340) OR HTTP /wifi, with embedded Serial Monitor.
+  4. Bluetooth & Audio  : Lists paired/nearby Bluetooth devices (Windows &
+     Linux/Pi 5), opens OS Bluetooth & Sound routing panels, and tests audio.
+
+Install Dependencies:
+  pip install opencv-python pillow requests pyserial numpy pyttsx3
+
+Run:
+  python headband_operator.py
+===============================================================================
+"""
+
+import os
+import sys
+import json
+import time
+import base64
+import queue
+import platform
+import threading
+import subprocess
+from datetime import datetime
+import tkinter as tk
+from tkinter import ttk, scrolledtext, messagebox
+
+import cv2
+import numpy as np
+import requests
+from PIL import Image, ImageTk
+
+# Optional imports with graceful degradation
+try:
+    import serial
+    import serial.tools.list_ports
+    HAS_SERIAL = True
+except ImportError:
+    HAS_SERIAL = False
+
+try:
+    import pyttsx3
+    HAS_TTS = True
+except ImportError:
+    HAS_TTS = False
+
+CONFIG_PATH = "operator_config.json"
+
+DEFAULT_CONFIG = {
+    "esp_host": "alphastrap.local",
+    "stream_port": "81",
+    "control_port": "80",
+    "use_webcam_fallback": False,
+    "rotation": "90 CW",
+    "flip_h": False,
+    "flip_v": False,
+    "ai_provider": "Gemini Vision (REST)",
+    "ai_api_key": "",
+    "ai_model": "gemini-2.5-flash",
+    "ai_endpoint": "http://localhost:11434/v1/chat/completions",
+    "alphalive_url": "http://127.0.0.1:8000/vision/frame",
+    "system_prompt": (
+        "You are AlphaLive, a concise first-person wearable visual AI assistant "
+        "mounted on the user's headband. Describe what is directly in front of "
+        "the user, highlight useful details, hazards, or readable text in 1-3 "
+        "short spoken sentences."
+    ),
+    "auto_interval_sec": 8,
+    "motion_threshold": 4.0,
+    "tts_enabled": True,
+    "wifi_ssid": "",
+    "wifi_pass": ""
+}
+
+
+class TTSWorker:
+    """Thread-safe offline Text-to-Speech worker (routes straight to default BT earpiece)."""
+    def __init__(self):
+        self.q = queue.Queue()
+        self.thread = threading.Thread(target=self._loop, daemon=True)
+        self.thread.start()
+
+    def speak(self, text: str):
+        if text and text.strip():
+            self.q.put(text.strip())
+
+    def _loop(self):
+        engine = None
+        if HAS_TTS:
+            try:
+                engine = pyttsx3.init()
+                engine.setProperty("rate", 175)
+            except Exception:
+                engine = None
+        while True:
+            text = self.q.get()
+            try:
+                if engine:
+                    engine.say(text)
+                    engine.runAndWait()
+                elif platform.system() == "Linux":
+                    subprocess.run(["espeak", text], check=False)
+                elif platform.system() == "Darwin":
+                    subprocess.run(["say", text], check=False)
+            except Exception:
+                pass
+
+
+class HeadbandOperatorApp:
+    def __init__(self, root: tk.Tk):
+        self.root = root
+        self.root.title("Headband Visual AI Rig — PC Operator Suite (AlphaLive Ready)")
+        self.root.geometry("1220x800")
+        self.root.minsize(980, 680)
+        self.root.configure(bg="#0b0f19")
+
+        self.cfg = self._load_config()
+        self.tts = TTSWorker()
+
+        # Video & Motion State
+        self.streaming = False
+        self.stream_thread = None
+        self.latest_frame = None       # BGR numpy array (already rotated/flipped)
+        self.prev_gray = None
+        self.motion_score = 0.0
+        self.fps_value = 0.0
+        self.ai_busy = False
+        self.always_on_enabled = False
+        self.last_ai_time = 0.0
+        self.last_btn_trigger_count = 0
+
+        # Serial Monitor State
+        self.ser = None
+        self.serial_running = False
+        self.serial_thread = None
+
+        self._setup_styles()
+        self._build_ui()
+        self._refresh_serial_ports()
+
+        # Background pollers
+        self.root.after(150, self._ui_tick)
+        self.root.protocol("WM_DELETE_WINDOW", self._on_close)
+
+    # -------------------------------------------------------------------------
+    # Config Persistence
+    # -------------------------------------------------------------------------
+    def _load_config(self):
+        data = dict(DEFAULT_CONFIG)
+        if os.path.exists(CONFIG_PATH):
+            try:
+                with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+                    data.update(json.load(f))
+            except Exception:
+                pass
+        return data
+
+    def _save_config(self):
+        try:
+            self.cfg["esp_host"] = self.var_host.get().strip()
+            self.cfg["stream_port"] = self.var_stream_port.get().strip()
+            self.cfg["control_port"] = self.var_ctrl_port.get().strip()
+            self.cfg["rotation"] = self.var_rotation.get()
+            self.cfg["flip_h"] = self.var_flip_h.get()
+            self.cfg["flip_v"] = self.var_flip_v.get()
+            self.cfg["ai_provider"] = self.var_provider.get()
+            self.cfg["ai_api_key"] = self.var_api_key.get().strip()
+            self.cfg["ai_model"] = self.var_model.get().strip()
+            self.cfg["ai_endpoint"] = self.var_endpoint.get().strip()
+            self.cfg["alphalive_url"] = self.var_alphalive.get().strip()
+            self.cfg["system_prompt"] = self.txt_sys_prompt.get("1.0", tk.END).strip()
+            self.cfg["auto_interval_sec"] = int(self.var_interval.get())
+            self.cfg["motion_threshold"] = float(self.var_motion_thresh.get())
+            self.cfg["tts_enabled"] = self.var_tts.get()
+            self.cfg["wifi_ssid"] = self.var_wifi_ssid.get().strip()
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump(self.cfg, f, indent=2)
+            self._set_status("Configuration saved to operator_config.json")
+        except Exception as e:
+            self._set_status(f"Save error: {e}")
+
+    # -------------------------------------------------------------------------
+    # Dark Theme Styling
+    # -------------------------------------------------------------------------
+    def _setup_styles(self):
+        style = ttk.Style()
+        try:
+            style.theme_use("clam")
+        except Exception:
+            pass
+        style.configure(".", background="#0b0f19", foreground="#e2e8f0", font=("Segoe UI", 10))
+        style.configure("TFrame", background="#0b0f19")
+        style.configure("Card.TFrame", background="#111827")
+        style.configure("TLabel", background="#0b0f19", foreground="#e2e8f0")
+        style.configure("Card.TLabel", background="#111827", foreground="#e2e8f0")
+        style.configure("Title.TLabel", background="#0b0f19", foreground="#38bdf8", font=("Segoe UI", 13, "bold"))
+        style.configure("TNotebook", background="#0b0f19", borderwidth=0)
+        style.configure("TNotebook.Tab", background="#1e293b", foreground="#cbd5e1", padding=[14, 8], font=("Segoe UI", 10, "bold"))
+        style.map("TNotebook.Tab", background=[("selected", "#0284c7")], foreground=[("selected", "#ffffff")])
+        style.configure("Accent.TButton", background="#06b6d4", foreground="#020617", font=("Segoe UI", 10, "bold"), padding=6)
+        style.map("Accent.TButton", background=[("active", "#22d3ee")])
+        style.configure("Dark.TButton", background="#1e293b", foreground="#f8fafc", padding=6)
+        style.map("Dark.TButton", background=[("active", "#334155")])
+
+    # -------------------------------------------------------------------------
+    # Main UI Construction
+    # -------------------------------------------------------------------------
+    def _build_ui(self):
+        # Top Header Bar
+        top = ttk.Frame(self.root, padding=(12, 10))
+        top.pack(fill=tk.X)
+        ttk.Label(top, text="HEADBAND VISUAL AI RIG  |  PC OPERATOR SUITE", style="Title.TLabel").pack(side=tk.LEFT)
+        self.lbl_global_status = ttk.Label(top, text="Idle — Connect ESP32-S3 Stream or USB-TTL", foreground="#94a3b8")
+        self.lbl_global_status.pack(side=tk.RIGHT)
+
+        # Notebook Tabs
+        self.nb = ttk.Notebook(self.root)
+        self.nb.pack(fill=tk.BOTH, expand=True, padx=10, pady=(0, 10))
+
+        self.tab_vision = ttk.Frame(self.nb, padding=10)
+        self.tab_ai     = ttk.Frame(self.nb, padding=10)
+        self.tab_wifi   = ttk.Frame(self.nb, padding=10)
+        self.tab_bt     = ttk.Frame(self.nb, padding=10)
+
+        self.nb.add(self.tab_vision, text=" 1. Live Camera & Controls ")
+        self.nb.add(self.tab_ai,     text=" 2. AI & AlphaLive Setup ")
+        self.nb.add(self.tab_wifi,   text=" 3. Wi-Fi & USB Provisioning ")
+        self.nb.add(self.tab_bt,     text=" 4. Bluetooth & Audio ")
+
+        self._build_vision_tab()
+        self._build_ai_tab()
+        self._build_wifi_tab()
+        self._build_bt_tab()
+
+    # -------------------------------------------------------------------------
+    # TAB 1: LIVE CAMERA VIEWER & ESP32 CONTROLS
+    # -------------------------------------------------------------------------
+    def _build_vision_tab(self):
+        # Connection Toolbar
+        bar = ttk.Frame(self.tab_vision, style="Card.TFrame", padding=10)
+        bar.pack(fill=tk.X, pady=(0, 8))
+
+        self.var_host = tk.StringVar(value=self.cfg["esp_host"])
+        self.var_stream_port = tk.StringVar(value=self.cfg["stream_port"])
+        self.var_ctrl_port = tk.StringVar(value=self.cfg["control_port"])
+        self.var_rotation = tk.StringVar(value=self.cfg["rotation"])
+        self.var_flip_h = tk.BooleanVar(value=self.cfg["flip_h"])
+        self.var_flip_v = tk.BooleanVar(value=self.cfg["flip_v"])
+
+        ttk.Label(bar, text="ESP32 IP / Host:", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 5))
+        tk.Entry(bar, textvariable=self.var_host, width=18, bg="#0b0f19", fg="#38bdf8", insertbackground="white", relief=tk.FLAT).pack(side=tk.LEFT, padx=4, ipady=4)
+
+        ttk.Label(bar, text="Stream:", style="Card.TLabel").pack(side=tk.LEFT, padx=(6, 3))
+        tk.Entry(bar, textvariable=self.var_stream_port, width=5, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT).pack(side=tk.LEFT, padx=2, ipady=4)
+
+        ttk.Label(bar, text="Ctrl:", style="Card.TLabel").pack(side=tk.LEFT, padx=(6, 3))
+        tk.Entry(bar, textvariable=self.var_ctrl_port, width=5, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT).pack(side=tk.LEFT, padx=2, ipady=4)
+
+        self.btn_connect = ttk.Button(bar, text="Connect Stream", style="Accent.TButton", command=self.toggle_stream)
+        self.btn_connect.pack(side=tk.LEFT, padx=8)
+
+        ttk.Button(bar, text="Test PC Webcam", style="Dark.TButton", command=self.start_webcam_test).pack(side=tk.LEFT, padx=4)
+        ttk.Button(bar, text="Save Snapshot", style="Dark.TButton", command=self.save_snapshot).pack(side=tk.LEFT, padx=4)
+        ttk.Button(bar, text="Ping ESP Status", style="Dark.TButton", command=self.fetch_esp_status).pack(side=tk.LEFT, padx=4)
+
+        # Split Layout: Video Canvas Left + Controls/AI Feed Right
+        body = ttk.Frame(self.tab_vision)
+        body.pack(fill=tk.BOTH, expand=True)
+
+        # Left Video Pane
+        left = ttk.Frame(body, style="Card.TFrame", padding=8)
+        left.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, padx=(0, 8))
+
+        self.video_label = tk.Label(
+            left,
+            text="No Video Stream Active\\n\\nEnter ESP32 IP (or alphastrap.local) and click Connect Stream",
+            bg="#050810",
+            fg="#64748b",
+            font=("Consolas", 11)
+        )
+        self.video_label.pack(fill=tk.BOTH, expand=True)
+
+        # Telemetry Footer under video
+        tele = ttk.Frame(left, style="Card.TFrame", padding=(4, 6))
+        tele.pack(fill=tk.X)
+        self.lbl_fps = ttk.Label(tele, text="FPS: 0.0", style="Card.TLabel", foreground="#34d399")
+        self.lbl_fps.pack(side=tk.LEFT, padx=(0, 14))
+        self.lbl_motion = ttk.Label(tele, text="Motion Delta: 0.0%", style="Card.TLabel", foreground="#fbbf24")
+        self.lbl_motion.pack(side=tk.LEFT, padx=(0, 14))
+        self.lbl_sensor = ttk.Label(tele, text="Sensor: --", style="Card.TLabel", foreground="#c084fc")
+        self.lbl_sensor.pack(side=tk.LEFT)
+
+        # Quick Ask AI Bar under Video
+        ask_bar = ttk.Frame(left, style="Card.TFrame", padding=(0, 6))
+        ask_bar.pack(fill=tk.X)
+        self.var_quick_prompt = tk.StringVar(value="What am I looking at right now?")
+        tk.Entry(ask_bar, textvariable=self.var_quick_prompt, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=6)
+        ttk.Button(ask_bar, text="Inspect Frame with AI", style="Accent.TButton", command=self.trigger_ai_inspection).pack(side=tk.LEFT)
+
+        # Right Control Sidebar
+        right = ttk.Frame(body, style="Card.TFrame", padding=10, width=340)
+        right.pack(side=tk.RIGHT, fill=tk.Y)
+        right.pack_propagate(False)
+
+        ttk.Label(right, text="Orientation (Horizontal Shell)", style="Card.TLabel", font=("Segoe UI", 10, "bold"), foreground="#c084fc").pack(anchor="w", pady=(0, 4))
+        rot_row = ttk.Frame(right, style="Card.TFrame")
+        rot_row.pack(fill=tk.X, pady=(0, 6))
+        ttk.Combobox(rot_row, textvariable=self.var_rotation, values=["0", "90 CW", "180", "90 CCW"], state="readonly", width=12).pack(side=tk.LEFT, padx=(0, 8))
+        tk.Checkbutton(rot_row, text="Flip H", variable=self.var_flip_h, bg="#111827", fg="#e2e8f0", selectcolor="#0b0f19").pack(side=tk.LEFT)
+        tk.Checkbutton(rot_row, text="Flip V", variable=self.var_flip_v, bg="#111827", fg="#e2e8f0", selectcolor="#0b0f19").pack(side=tk.LEFT)
+
+        ttk.Separator(right, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
+        ttk.Label(right, text="ESP32 Hardware Sensor & LED", style="Card.TLabel", font=("Segoe UI", 10, "bold"), foreground="#38bdf8").pack(anchor="w", pady=(0, 6))
+
+        res_row = ttk.Frame(right, style="Card.TFrame")
+        res_row.pack(fill=tk.X, pady=2)
+        ttk.Label(res_row, text="Res:", style="Card.TLabel", width=6).pack(side=tk.LEFT)
+        self.var_esp_res = tk.StringVar(value="SVGA (800x600)")
+        res_cb = ttk.Combobox(res_row, textvariable=self.var_esp_res, state="readonly", values=[
+            "VGA (640x480)", "SVGA (800x600)", "XGA (1024x768)", "HD (1280x720)"
+        ], width=16)
+        res_cb.pack(side=tk.LEFT, padx=4)
+        ttk.Button(res_row, text="Set", style="Dark.TButton", command=self.apply_esp_resolution).pack(side=tk.LEFT)
+
+        led_row = ttk.Frame(right, style="Card.TFrame")
+        led_row.pack(fill=tk.X, pady=6)
+        ttk.Label(led_row, text="LED:", style="Card.TLabel", width=6).pack(side=tk.LEFT)
+        for name, code in [("Off", 0), ("Grn", 1), ("Blu", 2), ("Purp", 3), ("Red", 4)]:
+            ttk.Button(led_row, text=name, style="Dark.TButton", width=4,
+                       command=lambda c=code: self.send_esp_control("led", c)).pack(side=tk.LEFT, padx=1)
+
+        ttk.Separator(right, orient=tk.HORIZONTAL).pack(fill=tk.X, pady=8)
+
+        # Always-Active Watchdog Toggle
+        self.btn_always_on = ttk.Button(right, text="Start Always-Active AI Loop", style="Accent.TButton", command=self.toggle_always_on)
+        self.btn_always_on.pack(fill=tk.X, pady=(0, 8))
+
+        ttk.Label(right, text="Live AI / AlphaLive Log", style="Card.TLabel", font=("Segoe UI", 10, "bold"), foreground="#34d399").pack(anchor="w")
+        self.txt_ai_log = scrolledtext.ScrolledText(right, bg="#070a12", fg="#e2e8f0", font=("Consolas", 9), wrap=tk.WORD, relief=tk.FLAT)
+        self.txt_ai_log.pack(fill=tk.BOTH, expand=True, pady=(4, 0))
+
+    # -------------------------------------------------------------------------
+    # TAB 2: AI INTEGRATION & ALPHALIVE BRIDGE CONFIGURATION
+    # -------------------------------------------------------------------------
+    def _build_ai_tab(self):
+        card = ttk.Frame(self.tab_ai, style="Card.TFrame", padding=16)
+        card.pack(fill=tk.BOTH, expand=True)
+
+        self.var_provider = tk.StringVar(value=self.cfg["ai_provider"])
+        self.var_api_key = tk.StringVar(value=self.cfg["ai_api_key"])
+        self.var_model = tk.StringVar(value=self.cfg["ai_model"])
+        self.var_endpoint = tk.StringVar(value=self.cfg["ai_endpoint"])
+        self.var_alphalive = tk.StringVar(value=self.cfg["alphalive_url"])
+        self.var_interval = tk.IntVar(value=self.cfg["auto_interval_sec"])
+        self.var_motion_thresh = tk.DoubleVar(value=self.cfg["motion_threshold"])
+        self.var_tts = tk.BooleanVar(value=self.cfg["tts_enabled"])
+
+        ttk.Label(card, text="AI Vision Backend & AlphaLive Port Configuration", style="Card.TLabel", font=("Segoe UI", 12, "bold"), foreground="#38bdf8").grid(row=0, column=0, columnspan=2, sticky="w", pady=(0, 12))
+
+        fields = [
+            ("Active AI Provider:", ttk.Combobox(card, textvariable=self.var_provider, state="readonly", width=45, values=[
+                "Gemini Vision (REST)",
+                "OpenAI-Compatible / Local Ollama",
+                "AlphaLive Custom Webhook"
+            ])),
+            ("API Key (Gemini / OpenAI):", tk.Entry(card, textvariable=self.var_api_key, show="*", width=55, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT)),
+            ("Model Name:", tk.Entry(card, textvariable=self.var_model, width=55, bg="#0b0f19", fg="#34d399", insertbackground="white", relief=tk.FLAT)),
+            ("OpenAI / Ollama Endpoint URL:", tk.Entry(card, textvariable=self.var_endpoint, width=55, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT)),
+            ("AlphaLive / Modal Webhook URL:", tk.Entry(card, textvariable=self.var_alphalive, width=55, bg="#0b0f19", fg="#c084fc", insertbackground="white", relief=tk.FLAT)),
+        ]
+
+        for idx, (label, widget) in enumerate(fields, start=1):
+            ttk.Label(card, text=label, style="Card.TLabel").grid(row=idx, column=0, sticky="w", pady=6, padx=(0, 12))
+            widget.grid(row=idx, column=1, sticky="ew", pady=6, ipady=4)
+
+        # Always-Active Loop Controls
+        loop_row = ttk.Frame(card, style="Card.TFrame")
+        loop_row.grid(row=6, column=0, columnspan=2, sticky="ew", pady=10)
+        ttk.Label(loop_row, text="Auto-Watch Interval (sec):", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        tk.Spinbox(loop_row, from_=2, to=120, textvariable=self.var_interval, width=6, bg="#0b0f19", fg="white").pack(side=tk.LEFT, padx=(0, 16))
+        ttk.Label(loop_row, text="Motion Gate Threshold (%):", style="Card.TLabel").pack(side=tk.LEFT, padx=(0, 6))
+        tk.Spinbox(loop_row, from_=0.0, to=40.0, increment=0.5, textvariable=self.var_motion_thresh, width=6, bg="#0b0f19", fg="white").pack(side=tk.LEFT, padx=(0, 16))
+        tk.Checkbutton(loop_row, text="Speak Responses via TTS (Bluetooth Earpiece)", variable=self.var_tts, bg="#111827", fg="#34d399", selectcolor="#0b0f19").pack(side=tk.LEFT)
+
+        ttk.Label(card, text="System Persona / Always-Active Vision Prompt:", style="Card.TLabel").grid(row=7, column=0, columnspan=2, sticky="w", pady=(8, 4))
+        self.txt_sys_prompt = scrolledtext.ScrolledText(card, height=6, bg="#0b0f19", fg="#e2e8f0", font=("Consolas", 10), wrap=tk.WORD, relief=tk.FLAT)
+        self.txt_sys_prompt.grid(row=8, column=0, columnspan=2, sticky="nsew", pady=(0, 10))
+        self.txt_sys_prompt.insert("1.0", self.cfg["system_prompt"])
+
+        btn_row = ttk.Frame(card, style="Card.TFrame")
+        btn_row.grid(row=9, column=0, columnspan=2, sticky="w")
+        ttk.Button(btn_row, text="Save AI Configuration", style="Accent.TButton", command=self._save_config).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(btn_row, text="Test TTS Voice Output", style="Dark.TButton",
+                   command=lambda: self.tts.speak("AlphaLive headband vision system online and ready.")).pack(side=tk.LEFT)
+
+        card.columnconfigure(1, weight=1)
+        card.rowconfigure(8, weight=1)
+
+    # -------------------------------------------------------------------------
+    # TAB 3: WI-FI PROVISIONING & USB-TTL SERIAL MONITOR
+    # -------------------------------------------------------------------------
+    def _build_wifi_tab(self):
+        top = ttk.Frame(self.tab_wifi, style="Card.TFrame", padding=14)
+        top.pack(fill=tk.X, pady=(0, 10))
+
+        self.var_com_port = tk.StringVar()
+        self.var_wifi_ssid = tk.StringVar(value=self.cfg["wifi_ssid"])
+        self.var_wifi_pass = tk.StringVar(value=self.cfg["wifi_pass"])
+
+        ttk.Label(top, text="ESP32-S3 Wi-Fi Provisioning (USB-TTL or LAN HTTP)", style="Card.TLabel", font=("Segoe UI", 12, "bold"), foreground="#fbbf24").grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 10))
+
+        # Serial Port Row
+        ttk.Label(top, text="USB-TTL Serial Port:", style="Card.TLabel").grid(row=1, column=0, sticky="w", pady=5)
+        self.cb_ports = ttk.Combobox(top, textvariable=self.var_com_port, state="readonly", width=36)
+        self.cb_ports.grid(row=1, column=1, sticky="ew", padx=6, pady=5)
+        ttk.Button(top, text="Refresh Ports", style="Dark.TButton", command=self._refresh_serial_ports).grid(row=1, column=2, padx=4)
+        self.btn_serial = ttk.Button(top, text="Open Serial Monitor", style="Accent.TButton", command=self.toggle_serial)
+        self.btn_serial.grid(row=1, column=3, padx=4)
+
+        # Wi-Fi SSID Row
+        ttk.Label(top, text="Wi-Fi Network (SSID):", style="Card.TLabel").grid(row=2, column=0, sticky="w", pady=5)
+        self.cb_ssid = ttk.Combobox(top, textvariable=self.var_wifi_ssid, width=36)
+        self.cb_ssid.grid(row=2, column=1, sticky="ew", padx=6, pady=5)
+        ttk.Button(top, text="Scan PC Wi-Fi", style="Dark.TButton", command=self.scan_pc_wifi).grid(row=2, column=2, padx=4)
+        ttk.Button(top, text="Push Wi-Fi via USB-TTL", style="Accent.TButton", command=self.push_wifi_serial).grid(row=2, column=3, padx=4)
+
+        # Wi-Fi Password Row
+        ttk.Label(top, text="Wi-Fi Password:", style="Card.TLabel").grid(row=3, column=0, sticky="w", pady=5)
+        tk.Entry(top, textvariable=self.var_wifi_pass, show="*", width=38, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT).grid(row=3, column=1, sticky="ew", padx=6, pady=5, ipady=4)
+        ttk.Button(top, text="Query ESP Status (USB)", style="Dark.TButton", command=lambda: self.send_serial_cmd("STATUS")).grid(row=3, column=2, padx=4)
+        ttk.Button(top, text="Push Wi-Fi via HTTP", style="Dark.TButton", command=self.push_wifi_http).grid(row=3, column=3, padx=4)
+
+        top.columnconfigure(1, weight=1)
+
+        # Embedded Serial Monitor Output
+        mon_frame = ttk.Frame(self.tab_wifi, style="Card.TFrame", padding=12)
+        mon_frame.pack(fill=tk.BOTH, expand=True)
+        ttk.Label(mon_frame, text="Live ESP32-S3 Serial Console (115200 baud — Auto-captures IP Address)", style="Card.TLabel", foreground="#38bdf8").pack(anchor="w", pady=(0, 6))
+        self.txt_serial = scrolledtext.ScrolledText(mon_frame, bg="#050810", fg="#34d399", font=("Consolas", 10), relief=tk.FLAT)
+        self.txt_serial.pack(fill=tk.BOTH, expand=True)
+
+        cmd_row = ttk.Frame(mon_frame, style="Card.TFrame", padding=(0, 6))
+        cmd_row.pack(fill=tk.X)
+        self.var_serial_cmd = tk.StringVar()
+        tk.Entry(cmd_row, textvariable=self.var_serial_cmd, bg="#0b0f19", fg="white", insertbackground="white", relief=tk.FLAT).pack(side=tk.LEFT, fill=tk.X, expand=True, padx=(0, 6), ipady=5)
+        ttk.Button(cmd_row, text="Send Command", style="Dark.TButton", command=self._send_manual_serial).pack(side=tk.LEFT)
+
+    # -------------------------------------------------------------------------
+    # TAB 4: BLUETOOTH & AUDIO ROUTING DECK
+    # -------------------------------------------------------------------------
+    def _build_bt_tab(self):
+        card = ttk.Frame(self.tab_bt, style="Card.TFrame", padding=16)
+        card.pack(fill=tk.BOTH, expand=True)
+
+        ttk.Label(card, text="Bluetooth Audio & Sony Headband Node Manager", style="Card.TLabel", font=("Segoe UI", 12, "bold"), foreground="#38bdf8").pack(anchor="w", pady=(0, 6))
+        ttk.Label(card, text="Use this panel to verify your independent Sony Bluetooth audio board / headset connection and test voice routing.", style="Card.TLabel", foreground="#94a3b8").pack(anchor="w", pady=(0, 12))
+
+        btns = ttk.Frame(card, style="Card.TFrame")
+        btns.pack(fill=tk.X, pady=(0, 10))
+        ttk.Button(btns, text="Scan System Bluetooth Devices", style="Accent.TButton", command=self.scan_bluetooth).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(btns, text="Open OS Bluetooth Settings", style="Dark.TButton", command=self.open_os_bluetooth).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(btns, text="Open OS Audio / Mic Settings", style="Dark.TButton", command=self.open_os_sound).pack(side=tk.LEFT, padx=(0, 8))
+        ttk.Button(btns, text="Test Earpiece Audio (TTS)", style="Dark.TButton",
+                   command=lambda: self.tts.speak("Testing Bluetooth earpiece audio. Headband link confirmed.")).pack(side=tk.LEFT)
+
+        self.txt_bt_log = scrolledtext.ScrolledText(card, bg="#050810", fg="#e2e8f0", font=("Consolas", 10), relief=tk.FLAT)
+        self.txt_bt_log.pack(fill=tk.BOTH, expand=True)
+        self.txt_bt_log.insert(tk.END, "Click 'Scan System Bluetooth Devices' to inspect paired & active BT adapters/headsets.\\n")
+
+    # -------------------------------------------------------------------------
+    # VIDEO STREAMING & IMAGE ROTATION LOGIC
+    # -------------------------------------------------------------------------
+    def toggle_stream(self):
+        if self.streaming:
+            self.streaming = False
+            self.btn_connect.configure(text="Connect Stream")
+            self._set_status("Stream disconnected.")
+            return
+
+        self._save_config()
+        host = self.var_host.get().strip()
+        port = self.var_stream_port.get().strip() or "81"
+        url = f"http://{host}:{port}/stream"
+        self.streaming = True
+        self.btn_connect.configure(text="Disconnect")
+        self._set_status(f"Connecting to {url} ...")
+        self.stream_thread = threading.Thread(target=self._mjpeg_worker, args=(url,), daemon=True)
+        self.stream_thread.start()
+
+    def start_webcam_test(self):
+        if self.streaming:
+            self.streaming = False
+            time.sleep(0.2)
+        self.streaming = True
+        self.btn_connect.configure(text="Disconnect")
+        self._set_status("Opening local PC webcam (index 0)...")
+        self.stream_thread = threading.Thread(target=self._webcam_worker, daemon=True)
+        self.stream_thread.start()
+
+    def _apply_orientation(self, frame):
+        rot = self.var_rotation.get()
+        if rot == "90 CW":
+            frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
+        elif rot == "180":
+            frame = cv2.rotate(frame, cv2.ROTATE_180)
+        elif rot == "90 CCW":
+            frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
+
+        if self.var_flip_h.get():
+            frame = cv2.flip(frame, 1)
+        if self.var_flip_v.get():
+            frame = cv2.flip(frame, 0)
+        return frame
+
+    def _update_motion_score(self, frame):
+        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        gray = cv2.resize(gray, (160, 120))
+        gray = cv2.GaussianBlur(gray, (9, 9), 0)
+        if self.prev_gray is not None and self.prev_gray.shape == gray.shape:
+            diff = cv2.absdiff(self.prev_gray, gray)
+            _, thresh = cv2.threshold(diff, 22, 255, cv2.THRESH_BINARY)
+            self.motion_score = (np.count_nonzero(thresh) / thresh.size) * 100.0
+        self.prev_gray = gray
+
+    def _mjpeg_worker(self, url):
+        """Reliable raw HTTP MJPEG reader (handles ESP32 boundary framing cleanly)."""
+        frame_count = 0
+        t0 = time.time()
+        while self.streaming:
+            try:
+                with requests.get(url, stream=True, timeout=6) as r:
+                    r.raise_for_status()
+                    self.root.after(0, lambda: self._set_status(f"Live stream connected: {url}"))
+                    buf = b""
+                    for chunk in r.iter_content(chunk_size=16384):
+                        if not self.streaming:
+                            break
+                        buf += chunk
+                        # Always jump to the LATEST complete JPEG frame to eliminate latency buildup
+                        end = buf.rfind(b"\\xff\\xd9")
+                        if end != -1:
+                            start = buf.rfind(b"\\xff\\xd8", 0, end)
+                            if start != -1:
+                                jpg = buf[start:end + 2]
+                                buf = buf[end + 2:]
+                                arr = np.frombuffer(jpg, dtype=np.uint8)
+                                frame = cv2.imdecode(arr, cv2.IMREAD_COLOR)
+                                if frame is not None:
+                                    frame = self._apply_orientation(frame)
+                                    self._update_motion_score(frame)
+                                    self.latest_frame = frame
+                                    frame_count += 1
+                                    dt = time.time() - t0
+                                    if dt >= 1.0:
+                                        self.fps_value = frame_count / dt
+                                        frame_count = 0
+                                        t0 = time.time()
+                    self.root.after(0, lambda err=str(e): self._set_status(f"Stream retry ({err[:50]})..."))
+                    time.sleep(1.5)
+
+    def _webcam_worker(self):
+        cap = cv2.VideoCapture(0)
+        if not cap.isOpened():
+            self.streaming = False
+            self.root.after(0, lambda: self._set_status("Could not open local webcam 0."))
+            return
+        frame_count = 0
+        t0 = time.time()
+        while self.streaming:
+            ok, frame = cap.read()
+            if ok and frame is not None:
+                frame = self._apply_orientation(frame)
+                self._update_motion_score(frame)
+                self.latest_frame = frame
+                frame_count += 1
+                dt = time.time() - t0
+                if dt >= 1.0:
+                    self.fps_value = frame_count / dt
+                    frame_count = 0
+                    t0 = time.time()
+            time.sleep(0.02)
+        cap.release()
+
+    def _ui_tick(self):
+        """Refreshes Tkinter video display & drives the Always-Active AI Watchdog."""
+        if self.latest_frame is not None:
+            rgb = cv2.cvtColor(self.latest_frame, cv2.COLOR_BGR2RGB)
+            h, w = rgb.shape[:2]
+            max_w = max(self.video_label.winfo_width() - 8, 320)
+            max_h = max(self.video_label.winfo_height() - 8, 240)
+            scale = min(max_w / w, max_h / h)
+            new_w, new_h = max(1, int(w * scale)), max(1, int(h * scale))
+            img = Image.fromarray(cv2.resize(rgb, (new_w, new_h)))
+            imgtk = ImageTk.PhotoImage(image=img)
+            self.video_label.imgtk = imgtk
+            self.video_label.configure(image=imgtk, text="")
+
+            self.lbl_fps.configure(text=f"FPS: {self.fps_value:.1f}")
+            self.lbl_motion.configure(text=f"Motion Delta: {self.motion_score:.1f}%")
+
+            # Always-Active AI Watchdog Check
+            if self.always_on_enabled and not self.ai_busy:
+                now = time.time()
+                interval = max(2, int(self.var_interval.get()))
+                thresh = float(self.var_motion_thresh.get())
+                if (now - self.last_ai_time) >= interval and self.motion_score >= thresh:
+                    self.last_ai_time = now
+                    self.trigger_ai_inspection(auto=True)
+
+        self.root.after(45, self._ui_tick)
+
+    def save_snapshot(self):
+        if self.latest_frame is None:
+            messagebox.showinfo("Snapshot", "No active video frame to save yet.")
+            return
+        fname = f"headband_snap_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
+        cv2.imwrite(fname, self.latest_frame)
+        self._set_status(f"Saved snapshot: {fname}")
+
+    # -------------------------------------------------------------------------
+    # ESP32 HTTP CONTROL API
+    # -------------------------------------------------------------------------
+    def _esp_base_url(self):
+        host = self.var_host.get().strip()
+        port = self.var_ctrl_port.get().strip() or "80"
+        return f"http://{host}:{port}"
+
+    def send_esp_control(self, var_name, val):
+        def _worker():
+            try:
+                url = f"{self._esp_base_url()}/control?var={var_name}&val={val}"
+                r = requests.get(url, timeout=3)
+                self.root.after(0, lambda: self._set_status(f"ESP32 {var_name}={val} -> {r.text}"))
+            except Exception as e:
+                self.root.after(0, lambda: self._set_status(f"ESP control error: {e}"))
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def apply_esp_resolution(self):
+        # Espressif framesize_t enum integers: VGA=8, SVGA=9, XGA=10, HD=11
+        mapping = {"VGA (640x480)": 8, "SVGA (800x600)": 9, "XGA (1024x768)": 10, "HD (1280x720)": 11}
+        val = mapping.get(self.var_esp_res.get(), 9)
+        self.send_esp_control("framesize", val)
+
+    def fetch_esp_status(self):
+        def _worker():
+            try:
+                r = requests.get(f"{self._esp_base_url()}/status", timeout=3)
+                data = r.json()
+                sensor = data.get("sensor", "?")
+                rssi = data.get("rssi", 0)
+                psram = data.get("psram_free", 0) // 1024
+                self.root.after(0, lambda: self.lbl_sensor.configure(text=f"Sensor: {sensor} | {rssi}dBm | PSRAM {psram}KB"))
+                self.root.after(0, lambda: self._set_status(f"ESP32 Online ({data.get('ip')})"))
+            except Exception as e:
+                self.root.after(0, lambda: self._set_status(f"Ping failed: {e}"))
+        threading.Thread(target=_worker, daemon=True).start()
+
+    # -------------------------------------------------------------------------
+    # AI VISION & ALPHALIVE INTEGRATION ENGINE
+    # -------------------------------------------------------------------------
+    def toggle_always_on(self):
+        self.always_on_enabled = not self.always_on_enabled
+        if self.always_on_enabled:
+            self.last_ai_time = 0.0
+            self.btn_always_on.configure(text="STOP Always-Active AI Loop")
+            self._log_ai("SYSTEM", "Always-Active Watchdog ENABLED.")
+        else:
+            self.btn_always_on.configure(text="Start Always-Active AI Loop")
+            self._log_ai("SYSTEM", "Always-Active Watchdog PAUSED.")
+
+    def trigger_ai_inspection(self, auto=False):
+        if self.latest_frame is None:
+            if not auto:
+                self._log_ai("WARN", "Connect a camera stream first before calling AI.")
+            return
+        if self.ai_busy:
+            return
+        self.ai_busy = True
+        frame_copy = self.latest_frame.copy()
+        prompt = self.var_quick_prompt.get().strip() if not auto else "Analyze the current scene for anything notable or changed."
+        threading.Thread(target=self._run_ai_request, args=(frame_copy, prompt), daemon=True).start()
+
+    def _run_ai_request(self, frame, user_prompt):
+        try:
+            self.root.after(0, lambda: self._set_status("Querying Vision AI..."))
+            ok, buf = cv2.imencode(".jpg", frame, [int(cv2.IMWRITE_JPEG_QUALITY), 80])
+            if not ok:
+                raise RuntimeError("Failed to encode JPEG frame")
+            b64_img = base64.b64encode(buf.tobytes()).decode("utf-8")
+
+            provider = self.var_provider.get()
+            sys_prompt = self.txt_sys_prompt.get("1.0", tk.END).strip()
+            api_key = self.var_api_key.get().strip()
+            model = self.var_model.get().strip()
+
+            reply = ""
+
+            if provider == "Gemini Vision (REST)":
+                if not api_key:
+                    raise ValueError("Enter your Gemini API Key in Tab 2 first.")
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+                payload = {
+                    "system_instruction": {"parts": [{"text": sys_prompt}]},
+                    "contents": [{
+                        "parts": [
+                            {"text": user_prompt},
+                            {"inline_data": {"mime_type": "image/jpeg", "data": b64_img}}
+                        ]
+                    }]
+                }
+                r = requests.post(url, json=payload, timeout=25)
+                r.raise_for_status()
+                j = r.json()
+                reply = j["candidates"][0]["content"]["parts"][0]["text"]
+
+            elif provider == "OpenAI-Compatible / Local Ollama":
+                endpoint = self.var_endpoint.get().strip()
+                headers = {"Content-Type": "application/json"}
+                if api_key:
+                    headers["Authorization"] = f"Bearer {api_key}"
+                payload = {
+                    "model": model,
+                    "messages": [
+                        {"role": "system", "content": sys_prompt},
+                        {
+                            "role": "user",
+                            "content": [
+                                {"type": "text", "text": user_prompt},
+                                {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64_img}"}}
+                            ]
+                        }
+                    ]
+                }
+                r = requests.post(endpoint, headers=headers, json=payload, timeout=35)
+                r.raise_for_status()
+                reply = r.json()["choices"][0]["message"]["content"]
+
+            else:
+                # AlphaLive / Modal Custom Webhook
+                hook = self.var_alphalive.get().strip()
+                payload = {
+                    "source": "headband-esp32s3",
+                    "timestamp": datetime.utcnow().isoformat() + "Z",
+                    "motion_score": round(self.motion_score, 2),
+                    "system_prompt": sys_prompt,
+                    "prompt": user_prompt,
+                    "image_b64": b64_img
+                }
+                r = requests.post(hook, json=payload, timeout=25)
+                r.raise_for_status()
+                try:
+                    j = r.json()
+                    reply = j.get("response") or j.get("text") or j.get("reply") or json.dumps(j)
+                except Exception:
+                    reply = r.text
+
+            self.root.after(0, lambda txt=reply: self._log_ai("AI", txt))
+            if self.var_tts.get():
+                self.tts.speak(reply)
+            self.root.after(0, lambda: self._set_status("AI response received."))
+
+        except Exception as e:
+            self.root.after(0, lambda err=str(e): self._log_ai("ERROR", err))
+            self.root.after(0, lambda: self._set_status("AI request failed."))
+        finally:
+            self.ai_busy = False
+
+    def _log_ai(self, tag, text):
+        ts = datetime.now().strftime("%H:%M:%S")
+        self.txt_ai_log.insert(tk.END, f"[{ts}] {tag}: {text}\\n\\n")
+        self.txt_ai_log.see(tk.END)
+
+    # -------------------------------------------------------------------------
+    # WI-FI PROVISIONING & USB-TTL SERIAL MONITOR
+    # -------------------------------------------------------------------------
+    def _refresh_serial_ports(self):
+        if not HAS_SERIAL:
+            self.cb_ports["values"] = ["pyserial not installed"]
+            return
+        ports = [f"{p.device} — {p.description}" for p in serial.tools.list_ports.comports()]
+        self.cb_ports["values"] = ports or ["No COM/TTY ports found"]
+        if ports:
+            self.cb_ports.current(0)
+
+    def _selected_com_device(self):
+        val = self.var_com_port.get()
+        return val.split(" — ")[0].strip() if " — " in val else val.strip()
+
+    def toggle_serial(self):
+        if not HAS_SERIAL:
+            messagebox.showerror("Missing Package", "Run: pip install pyserial")
+            return
+        if self.serial_running:
+            self.serial_running = False
+            try:
+                if self.ser:
+                    self.ser.close()
+            except Exception:
+                pass
+            self.btn_serial.configure(text="Open Serial Monitor")
+            return
+
+        dev = self._selected_com_device()
+        if not dev or "No COM" in dev:
+            messagebox.showwarning("Serial Port", "Select a valid USB-TTL COM port first.")
+            return
+        try:
+            self.ser = serial.Serial(dev, 115200, timeout=0.2)
+            self.serial_running = True
+            self.btn_serial.configure(text="Close Serial Monitor")
+            self.serial_thread = threading.Thread(target=self._serial_reader, daemon=True)
+            self.serial_thread.start()
+            self._append_serial(f"--- Connected to {dev} @ 115200 baud ---\\n")
+        except Exception as e:
+            messagebox.showerror("Serial Error", str(e))
+
+    def _serial_reader(self):
+        while self.serial_running and self.ser:
+            try:
+                line = self.ser.readline().decode("utf-8", errors="replace")
+                if line:
+                    self.root.after(0, lambda s=line: self._append_serial(s))
+                    clean = line.strip()
+                    if clean.startswith("IP:"):
+                        ip = clean.split("IP:", 1)[1].strip()
+                        self.root.after(0, lambda detected=ip: self._on_ip_detected(detected))
+                    elif clean.startswith("BTN_TRIGGER:"):
+                        self.root.after(0, self.trigger_ai_inspection)
+            except Exception:
+                break
+
+    def _on_ip_detected(self, ip):
+        self.var_host.set(ip)
+        self._set_status(f"Auto-detected ESP32 IP via USB-TTL: {ip}")
+
+    def _append_serial(self, text):
+        self.txt_serial.insert(tk.END, text)
+        self.txt_serial.see(tk.END)
+
+    def send_serial_cmd(self, cmd):
+        if not self.ser or not self.serial_running:
+            messagebox.showwarning("Serial Closed", "Open the Serial Monitor on your TTL port first.")
+            return
+        try:
+            self.ser.write((cmd + "\\n").encode("utf-8"))
+            self._append_serial(f">>> {cmd}\\n")
+        except Exception as e:
+            self._append_serial(f"ERR: {e}\\n")
+
+    def _send_manual_serial(self):
+        cmd = self.var_serial_cmd.get().strip()
+        if cmd:
+            self.send_serial_cmd(cmd)
+            self.var_serial_cmd.set("")
+
+    def push_wifi_serial(self):
+        ssid = self.var_wifi_ssid.get().strip()
+        pw = self.var_wifi_pass.get().strip()
+        if not ssid:
+            messagebox.showwarning("Wi-Fi", "Enter a Wi-Fi SSID first.")
+            return
+        self.send_serial_cmd(f"WIFI:{ssid}|{pw}")
+        self._save_config()
+
+    def push_wifi_http(self):
+        ssid = self.var_wifi_ssid.get().strip()
+        pw = self.var_wifi_pass.get().strip()
+        if not ssid:
+            messagebox.showwarning("Wi-Fi", "Enter a Wi-Fi SSID first.")
+            return
+        def _worker():
+            try:
+                r = requests.get(f"{self._esp_base_url()}/wifi", params={"ssid": ssid, "pass": pw}, timeout=5)
+                self.root.after(0, lambda: self._set_status(f"HTTP Wi-Fi Push: {r.text}"))
+            except Exception as e:
+                self.root.after(0, lambda: self._set_status(f"HTTP Wi-Fi error: {e}"))
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def scan_pc_wifi(self):
+        def _worker():
+            ssids = []
+            try:
+                os_name = platform.system()
+                if os_name == "Windows":
+                    out = subprocess.check_output(["netsh", "wlan", "show", "networks"], text=True, errors="ignore")
+                    for line in out.splitlines():
+                        if "SSID" in line and "BSSID" not in line and ":" in line:
+                            name = line.split(":", 1)[1].strip()
+                            if name and name not in ssids:
+                                ssids.append(name)
+                elif os_name == "Linux":
+                    out = subprocess.check_output(["nmcli", "-t", "-f", "SSID", "dev", "wifi"], text=True, errors="ignore")
+                    ssids = sorted({line.strip() for line in out.splitlines() if line.strip()})
+            except Exception as e:
+                self.root.after(0, lambda: self._set_status(f"Wi-Fi scan error: {e}"))
+            self.root.after(0, lambda: self._populate_ssids(ssids))
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _populate_ssids(self, ssids):
+        if ssids:
+            self.cb_ssid["values"] = ssids
+            if not self.var_wifi_ssid.get():
+                self.var_wifi_ssid.set(ssids[0])
+            self._set_status(f"Found {len(ssids)} Wi-Fi networks.")
+        else:
+            self._set_status("No Wi-Fi networks returned (or Wi-Fi adapter disabled).")
+
+    # -------------------------------------------------------------------------
+    # BLUETOOTH & AUDIO SYSTEM INTEGRATION
+    # -------------------------------------------------------------------------
+    def scan_bluetooth(self):
+        self.txt_bt_log.delete("1.0", tk.END)
+        self.txt_bt_log.insert(tk.END, "Scanning system Bluetooth devices...\\n")
+
+        def _worker():
+            os_name = platform.system()
+            output = ""
+            try:
+                if os_name == "Windows":
+                    cmd = ["powershell", "-NoProfile", "-Command",
+                           "Get-PnpDevice -Class Bluetooth | Select-Object Status, FriendlyName | Format-Table -AutoSize"]
+                    output = subprocess.check_output(cmd, text=True, errors="ignore")
+                elif os_name == "Linux":
+                    output = subprocess.check_output(["bluetoothctl", "devices"], text=True, errors="ignore")
+                else:
+                    output = "Bluetooth CLI scan is tailored for Windows & Linux/Pi 5."
+            except Exception as e:
+                output = f"Bluetooth scan error: {e}"
+            self.root.after(0, lambda: self.txt_bt_log.insert(tk.END, output + "\\n"))
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def open_os_bluetooth(self):
+        os_name = platform.system()
+        if os_name == "Windows":
+            os.system("start ms-settings:bluetooth")
+        elif os_name == "Linux":
+            subprocess.Popen(["blueman-manager"], start_new_session=True)
+
+    def open_os_sound(self):
+        os_name = platform.system()
+        if os_name == "Windows":
+            os.system("start ms-settings:sound")
+        elif os_name == "Linux":
+            subprocess.Popen(["pavucontrol"], start_new_session=True)
+
+    def _set_status(self, msg):
+        self.lbl_global_status.configure(text=msg)
+
+    def _on_close(self):
+        self.streaming = False
+        self.serial_running = False
+        try:
+            if self.ser:
+                self.ser.close()
+        except Exception:
+            pass
+        self._save_config()
+        self.root.destroy()
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = HeadbandOperatorApp(root)
+    root.mainloop()
+`;
+
+    // =========================================================================
+    // 7. INTERACTIVE PRE-FLIGHT CHECKLIST (SAVED IN LOCALSTORAGE)
+    // =========================================================================
+    const checklistSteps = [
+      { id: 'c1', title: 'Peel Red Protective Film from Camera Lens', desc: 'Remove the little red plastic tab covering the OV3660 lens inside your Game Boy shell.' },
+      { id: 'c2', title: 'Pop Out the Hot-Swappable 13500 Cell Before USB Flashing', desc: 'Remove the 13500 cell from its case next to the Kado Bar so the 5V rail never fights your PC USB port.' },
+      { id: 'c3', title: 'Verify Right-Side TTL USB-C Port + CH340 Driver', desc: 'Plug your USB-C data cable into the right-side TTL port and confirm a COM port appears.' },
+      { id: 'c4', title: 'Set Arduino IDE PSRAM to "OPI PSRAM" & Flash to 16MB', desc: 'Double-check Board = ESP32S3 Dev Module, PSRAM = OPI PSRAM, Partition = 16M Flash / Huge APP.' },
+      { id: 'c5', title: 'Flash headband_esp32s3_cam.ino & Confirm Green LED', desc: 'Verify GPIO 48 LED turns green and Serial Monitor prints CAM_OK:OV3660 and your IP.' },
+      { id: 'c6', title: 'Install Python Packages & Launch headband_operator.py', desc: 'Run pip install opencv-python pillow requests pyserial numpy pyttsx3, then start the app.' },
+      { id: 'c7', title: 'Calibrate 90° Rotation & Olight Arkfeld Beam Angle', desc: 'Connect to :81/stream, lock 90 CW/CCW, and test the right-side Olight Arkfeld on low/medium to confirm zero lens glare.' },
+      { id: 'c8', title: 'Pair Sony Bluetooth Enclosure & Test TTS Voice Output', desc: 'Use Tab 4 to confirm Bluetooth audio routing and hear the TTS voice test in your 3.5mm earpiece.' },
+      { id: 'c9', title: 'Test AI Vision / AlphaLive Webhook & Re-Insert 13500 Cell', desc: 'Run one manual Inspect Frame call, unplug PC USB, pop your 13500 cell back in, and walk around untethered!' }
+    ];
+
+    const STORAGE_KEY = 'headband_ai_checklist_v1';
+
+    function loadChecklistState() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveChecklistState(state) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+    }
+
+    function renderChecklist() {
+      const state = loadChecklistState();
+      const container = document.getElementById('checklist-items');
+      let doneCount = 0;
+
+      container.innerHTML = checklistSteps.map((step, idx) => {
+        const checked = !!state[step.id];
+        if (checked) doneCount++;
+        return `
+          <label class="flex items-start gap-3.5 p-3.5 rounded-2xl border cursor-pointer transition ${
+            checked
+              ? 'bg-emerald-500/10 border-emerald-500/40'
+              : 'bg-card/80 border-slate-800 hover:border-slate-700'
+          }">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklistItem('${step.id}')" class="mt-1 w-4 h-4 rounded accent-cyan-400 cursor-pointer flex-shrink-0" />
+            <div class="min-w-0 flex-1">
+              <div class="text-xs sm:text-sm font-bold ${checked ? 'line-through text-emerald-300' : 'text-white'}">
+                <span class="font-mono text-cyan-400 mr-1.5">${idx + 1}.</span>${step.title}
+              </div>
+              <p class="text-xs text-slate-400 mt-0.5">${step.desc}</p>
+            </div>
+          </label>
+        `;
+      }).join('');
+
+      const pct = Math.round((doneCount / checklistSteps.length) * 100);
+      document.getElementById('checklist-pct').textContent = `${pct}% Complete (${doneCount}/${checklistSteps.length})`;
+      document.getElementById('checklist-bar').style.width = `${pct}%`;
+    }
+
+    function toggleChecklistItem(id) {
+      const state = loadChecklistState();
+      state[id] = !state[id];
+      saveChecklistState(state);
+      renderChecklist();
+    }
+
+    function resetChecklist() {
+      saveChecklistState({});
+      renderChecklist();
+      showToast('Pre-flight checklist reset.');
+    }
+
+    // =========================================================================
+    // 8. ANIMATED FRIEND-SHOWCASE DEMO (GOOGLE "LEDA" TTS + AMBIENT SOUNDTRACK)
+    // =========================================================================
+    const demoSlides = [
+      {
+        tag: '01 / THE BUILD',
+        accent: 'from-purple-400 via-cyan-300 to-emerald-300',
+        glow: 'radial-gradient(circle at 28% 30%, rgba(168,85,247,0.42), transparent 55%), radial-gradient(circle at 75% 70%, rgba(6,182,212,0.32), transparent 55%)',
+        title: 'Custom Wearable AI — Built in a Game Boy Cartridge',
+        subtitle: 'Why pay hundreds for locked-down smart glasses when you can build a hands-free visual AI rig from clever salvage and open hardware?',
+        bullets: [
+          'Real-time eye-level AI camera tucked inside an iconic purple Game Boy cartridge shell',
+          'Streams live first-person video over Wi-Fi straight to a vision AI assistant',
+          'Talks back discreetly through a dedicated Bluetooth earpiece — totally hands-free'
+        ],
+        narration: "Welcome to the Headband Visual AI Rig — a bespoke, open-source wearable engineered inside an upcycled purple Game Boy cartridge shell. Rather than relying on expensive, locked-down consumer smart glasses, this system streams low-latency, eye-level video directly over Wi-Fi to a multimodal vision model, delivering real-time, hands-free intelligence straight to your ear.",
+        visual: () => `
+          <div class="relative rounded-3xl bg-slate-900/90 border border-purple-500/45 p-6 overflow-hidden shadow-2xl">
+            <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-cyan-400 to-transparent hud-scan"></div>
+            <svg viewBox="0 0 420 260" class="w-full h-auto">
+              <!-- Outer Radar Rings -->
+              <circle cx="210" cy="130" r="100" fill="none" stroke="#1e293b" stroke-width="1.5" stroke-dasharray="6 6" />
+              <circle cx="210" cy="130" r="70" fill="none" stroke="#a855f7" stroke-width="1.8" opacity="0.5" class="halo-pulse" />
+              <!-- Purple Game Boy Cartridge Shell -->
+              <rect x="118" y="72" width="184" height="116" rx="16" fill="#2e1065" stroke="#a855f7" stroke-width="2.5" />
+              <path d="M134 90h152M134 98h152" stroke="#7e22ce" stroke-width="2" stroke-linecap="round" opacity="0.65" />
+              <!-- Wi-Fi Antenna Tab -->
+              <rect x="294" y="102" width="24" height="56" rx="5" fill="#0f172a" stroke="#38bdf8" stroke-width="1.8" />
+              <path d="M302 112v36m6-30v24" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round" opacity="0.85" />
+              <!-- Center OV3660 Lens Module -->
+              <rect x="180" y="100" width="60" height="60" rx="12" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+              <circle cx="210" cy="130" r="20" fill="#020617" stroke="#22d3ee" stroke-width="2.5" />
+              <circle cx="210" cy="130" r="9" fill="#38bdf8" opacity="0.9" />
+              <circle cx="206" cy="126" r="3" fill="#ffffff" />
+              <!-- Status RGB LED -->
+              <circle cx="144" cy="162" r="5" fill="#34d399" />
+              <text x="155" y="166" fill="#6ee7b7" font-size="9" font-family="JetBrains Mono, monospace">LIVE STREAMING</text>
+              <!-- HUD Labels -->
+              <text x="20" y="26" fill="#38bdf8" font-size="10" font-family="JetBrains Mono, monospace">GAME BOY SHELL // ESP32-S3</text>
+              <text x="296" y="26" fill="#c084fc" font-size="10" font-family="JetBrains Mono, monospace">FIRST-PERSON AI</text>
+              <text x="20" y="244" fill="#94a3b8" font-size="10" font-family="JetBrains Mono, monospace">WI-FI VISION LINK</text>
+              <text x="296" y="244" fill="#34d399" font-size="10" font-family="JetBrains Mono, monospace">ALPHALIVE READY</text>
+            </svg>
+          </div>
+        `
+      },
+      {
+        tag: '02 / 360° HARDWARE TOUR',
+        accent: 'from-amber-300 via-cyan-300 to-purple-300',
+        glow: 'radial-gradient(circle at 50% 25%, rgba(245,158,11,0.32), transparent 55%), radial-gradient(circle at 20% 75%, rgba(34,211,238,0.28), transparent 55%)',
+        title: 'Five Salvaged & Custom Modules, Perfectly Balanced',
+        subtitle: 'Every piece around the strap has a job — and the weight balances all the way around your head.',
+        bullets: [
+          'Back: Salvaged Kado Bar 5V regulator right next to a hot-swappable 13500 battery case',
+          'Left Temple: Independent Sony Bluetooth audio board with built-in mic and earpiece jack',
+          'Front & Right: Game Boy ESP32-S3 camera dead-center, counterbalanced by a real Olight Arkfeld'
+        ],
+        narration: "From an industrial design perspective, weight distribution is everything. Starting at the rear, a salvaged Kado Bar five-volt boost regulator sits directly beside a hot-swappable 13500 lithium-ion cell case for minimal voltage drop and ideal counterbalance. Moving around the strap, an independent Sony Bluetooth audio board handles voice I/O on the left temple, the Game Boy ESP32-S3 camera anchors dead-center up front, and a standard Olight Arkfeld mounts on the right to complete the 360-degree equilibrium.",
+        visual: () => `
+          <div class="rounded-3xl bg-slate-900/90 border border-cyan-500/35 p-5 shadow-2xl">
+            <svg viewBox="0 0 440 285" class="w-full h-auto">
+              <!-- Strap Ring -->
+              <ellipse cx="220" cy="148" rx="112" ry="98" fill="none" stroke="#334155" stroke-width="14" />
+              <ellipse cx="220" cy="148" rx="112" ry="98" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="7 5" opacity="0.7" />
+              <!-- Power Jumper -->
+              <path d="M 186 244 Q 140 232 124 202" fill="none" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" />
+              <!-- Head Silhouette -->
+              <ellipse cx="220" cy="148" rx="60" ry="68" fill="#0f172a" stroke="#475569" stroke-width="2" />
+              <text x="220" y="146" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono, monospace">360° WEIGHT</text>
+              <text x="220" y="160" text-anchor="middle" fill="#38bdf8" font-size="9" font-family="JetBrains Mono, monospace">BALANCED</text>
+              <!-- 4. Front -->
+              <rect x="168" y="30" width="104" height="32" rx="8" fill="#3b0764" stroke="#a855f7" stroke-width="2" />
+              <text x="220" y="50" text-anchor="middle" fill="#f3e8ff" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">4. GB / ESP32</text>
+              <!-- 3. Left -->
+              <rect x="40" y="106" width="96" height="32" rx="8" fill="#083344" stroke="#22d3ee" stroke-width="2" />
+              <text x="88" y="126" text-anchor="middle" fill="#cffafe" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">3. SONY BT</text>
+              <!-- 2. Back-Left -->
+              <rect x="52" y="184" width="104" height="32" rx="8" fill="#451a03" stroke="#fbbf24" stroke-width="2" />
+              <text x="104" y="204" text-anchor="middle" fill="#fef3c7" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">2. 13500 CELL</text>
+              <!-- 1. Back -->
+              <rect x="168" y="232" width="104" height="32" rx="8" fill="#451a03" stroke="#f59e0b" stroke-width="2" />
+              <text x="220" y="252" text-anchor="middle" fill="#fef3c7" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">1. KADO BAR</text>
+              <!-- 5. Right -->
+              <rect x="306" y="114" width="106" height="54" rx="10" fill="#422006" stroke="#fde047" stroke-width="2" />
+              <text x="359" y="137" text-anchor="middle" fill="#fef9c3" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">5. OLIGHT</text>
+              <text x="359" y="153" text-anchor="middle" fill="#fde047" font-size="9.5" font-family="JetBrains Mono, monospace">ARKFELD</text>
+            </svg>
+          </div>
+        `
+      },
+      {
+        tag: '03 / SMART ENGINEERING',
+        accent: 'from-amber-300 to-yellow-200',
+        glow: 'radial-gradient(circle at 70% 30%, rgba(251,191,36,0.36), transparent 55%), radial-gradient(circle at 25% 75%, rgba(16,185,129,0.24), transparent 55%)',
+        title: '3-Second Battery Swaps & Still a Real Headlamp',
+        subtitle: 'No waiting hours on a charger — and the headlamp keeps its full everyday flashlight utility.',
+        bullets: [
+          'Pop out a dead 13500 battery and snap in a fresh one in three seconds flat',
+          'Independent Olight Arkfeld brings floodlight and UV without draining a single drop of camera battery',
+          'Zero tangled wires down your shirt — everything stays compact and self-contained on your head'
+        ],
+        narration: "Continuity of operation separates a fun prototype from a dependable field tool. The hot-swappable battery architecture lets you replace a depleted 13500 cell in under three seconds, while also serving as an instant physical disconnect during PC firmware flashing. Meanwhile, the Olight Arkfeld operates on its own internal battery, preserving full floodlight and UV utility without drawing a single milliamp from the camera power rail.",
+        visual: () => `
+          <div class="rounded-3xl bg-slate-900/90 border border-amber-500/40 p-6 shadow-2xl space-y-4">
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-amber-500/10 border border-amber-500/40 p-4">
+                <div class="text-[10px] font-mono text-amber-300 uppercase mb-1">Zero Downtime</div>
+                <div class="text-lg font-extrabold text-white">3-Sec Swap</div>
+                <div class="mt-2 h-2.5 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="h-full w-11/12 bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full"></div>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">Hot-swap 13500 &rarr; Kado Bar 5V</div>
+              </div>
+              <div class="rounded-2xl bg-yellow-500/10 border border-yellow-400/40 p-4">
+                <div class="text-[10px] font-mono text-yellow-300 uppercase mb-1">Dual Purpose</div>
+                <div class="text-lg font-extrabold text-white">Olight Arkfeld</div>
+                <div class="mt-2 flex items-center gap-1.5 flex-wrap">
+                  <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200 text-[10px] font-mono">FLOOD</span>
+                  <span class="px-2 py-0.5 rounded bg-purple-400/20 text-purple-200 text-[10px] font-mono">UV</span>
+                  <span class="px-2 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px] font-mono">0% DRAIN</span>
+                </div>
+                <div class="text-[11px] text-slate-400 mt-2">Separate internal battery</div>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-surface border border-slate-800 p-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-xs font-bold text-cyan-300">Untethered &amp; Upcycled</div>
+                <div class="text-[11px] text-slate-400">Game Boy shell + Kado Bar + Sony Bluetooth board — built to be worn and actually used.</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 font-mono text-[11px] text-cyan-300 flex-shrink-0">DIY</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: '04 / USE CASE #1',
+        accent: 'from-cyan-300 to-emerald-300',
+        glow: 'radial-gradient(circle at 30% 30%, rgba(6,182,212,0.36), transparent 55%), radial-gradient(circle at 75% 75%, rgba(16,185,129,0.28), transparent 55%)',
+        title: 'Hands-Free Workbench & Repair Co-Pilot',
+        subtitle: 'Keep both hands on your tools while your AI spots tiny parts, wiring, and pinouts live.',
+        bullets: [
+          'Reads tiny resistor color bands, chip markings, and fuse values while you hold a soldering iron',
+          'Calls out voltage or wiring reminders straight into your earpiece before you touch a probe',
+          'Great for PC builds, car repairs, and DIY electronics without constantly grabbing your phone'
+        ],
+        narration: "Consider a complex electronics workbench, a server build, or an engine bay where both hands are occupied. Instead of breaking workflow to consult a datasheet on your phone, the optical pipeline captures your exact line of sight in real time. The AI identifies miniature resistor color bands, IC markings, and power rails, delivering concise, actionable guidance directly through your earpiece before you ever touch a probe.",
+        visual: () => `
+          <div class="relative rounded-3xl bg-[#07111a] border border-cyan-500/45 p-5 overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between text-[10px] font-mono text-cyan-300 mb-3">
+              <span>LIVE POV // WORKBENCH MODE</span>
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">AI LOCKED</span>
+            </div>
+            <svg viewBox="0 0 400 210" class="w-full h-auto rounded-xl bg-[#040911] border border-slate-800">
+              <rect x="50" y="38" width="300" height="134" rx="10" fill="#064e3b" stroke="#10b981" stroke-width="2" opacity="0.85" />
+              <rect x="165" y="75" width="70" height="58" rx="4" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
+              <text x="200" y="108" text-anchor="middle" fill="#cbd5e1" font-size="9" font-family="JetBrains Mono, monospace">CH340C</text>
+              <rect x="82" y="96" width="44" height="16" rx="4" fill="#d97706" />
+              <rect x="90" y="96" width="5" height="16" fill="#7c2d12" />
+              <rect x="100" y="96" width="5" height="16" fill="#020617" />
+              <rect x="110" y="96" width="5" height="16" fill="#ef4444" />
+              <rect x="74" y="86" width="60" height="36" rx="4" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 3" />
+              <text x="74" y="79" fill="#38bdf8" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700">1kΩ ±5%</text>
+              <rect x="266" y="74" width="64" height="60" rx="4" fill="none" stroke="#fbbf24" stroke-width="2" stroke-dasharray="4 3" />
+              <circle cx="298" cy="104" r="14" fill="#1e293b" stroke="#fbbf24" stroke-width="2" />
+              <text x="266" y="67" fill="#fde047" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700">5V PAD +</text>
+            </svg>
+            <div class="mt-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 px-3 py-2 text-xs text-cyan-100 font-mono">
+              &ldquo;That resistor is 1 kilo-ohm. The pad on the right is your +5V feed — good to solder.&rdquo;
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: '05 / USE CASE #2',
+        accent: 'from-yellow-300 to-amber-400',
+        glow: 'radial-gradient(circle at 75% 35%, rgba(253,224,71,0.36), transparent 55%), radial-gradient(circle at 25% 75%, rgba(56,189,248,0.22), transparent 55%)',
+        title: 'Dark-Room & Night Diagnostics',
+        subtitle: 'Flip on the right-side Olight Arkfeld and turn pitch-black spaces into crystal-clear AI vision.',
+        bullets: [
+          'Lights up breaker panels, attics, server racks, and engine bays on command',
+          'Instant text reading decodes faded model plates, wiring charts, and serial numbers in the dark',
+          'Keeps both hands free when you are climbing a ladder or reaching into tight spaces'
+        ],
+        narration: "Low-light environments typically degrade wearable cameras into unusable noise. By pairing the OV3660 sensor with the right-mounted Olight Arkfeld, you get on-demand, glare-free illumination in attics, crawlspaces, and unlit breaker panels. With clean light on the target, optical character recognition reliably decodes faded serial plates, wiring legends, and circuit labels — completely hands-free.",
+        visual: () => `
+          <div class="relative rounded-3xl bg-[#05070e] border border-yellow-400/40 p-5 overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between text-[10px] font-mono text-yellow-300 mb-3">
+              <span>ARKFELD NIGHT VISION ASSIST</span>
+              <span class="px-2 py-0.5 rounded bg-yellow-400/20 text-yellow-200">TEXT LOCKED</span>
+            </div>
+            <svg viewBox="0 0 400 205" class="w-full h-auto rounded-xl bg-[#02040a] border border-slate-800">
+              <defs>
+                <radialGradient id="arkBeam" cx="55%" cy="50%" r="48%">
+                  <stop offset="0%" stop-color="#fef08a" stop-opacity="0.48" />
+                  <stop offset="60%" stop-color="#fde047" stop-opacity="0.15" />
+                  <stop offset="100%" stop-color="#02040a" stop-opacity="0" />
+                </radialGradient>
+              </defs>
+              <circle cx="220" cy="102" r="118" fill="url(#arkBeam)" class="beam-pulse" />
+              <rect x="128" y="54" width="184" height="96" rx="8" fill="#0f172a" stroke="#fde047" stroke-width="1.8" />
+              <text x="142" y="78" fill="#fef08a" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700">BREAKER PANEL B-14</text>
+              <text x="142" y="98" fill="#e2e8f0" font-size="9" font-family="JetBrains Mono, monospace">CIRCUIT 07: GARAGE 20A</text>
+              <text x="142" y="114" fill="#38bdf8" font-size="9" font-family="JetBrains Mono, monospace">CIRCUIT 09: BENCH  15A</text>
+              <text x="142" y="134" fill="#94a3b8" font-size="8.5" font-family="JetBrains Mono, monospace">S/N: AL-2026-8842X</text>
+              <path d="M122 64V48h16M318 64V48h-16M122 140v16h16M318 140v16h-16" fill="none" stroke="#22d3ee" stroke-width="2" />
+            </svg>
+            <div class="mt-3 rounded-xl bg-yellow-400/10 border border-yellow-400/30 px-3 py-2 text-xs text-yellow-100 font-mono">
+              &ldquo;Found it: Circuit 09 is your 15-amp garage workbench breaker.&rdquo;
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: '06 / USE CASE #3',
+        accent: 'from-purple-300 to-pink-300',
+        glow: 'radial-gradient(circle at 30% 65%, rgba(192,132,252,0.36), transparent 55%), radial-gradient(circle at 75% 25%, rgba(56,189,248,0.25), transparent 55%)',
+        title: 'Everyday Visual Co-Pilot — Always Smart, Never Noisy',
+        subtitle: 'Built-in motion detection wakes the AI only when your view actually changes.',
+        bullets: [
+          'Translates signs, summarizes manuals, or identifies mystery gadgets just by looking at them',
+          'Smart motion gate skips idle frames automatically so it stays fast and cheap to run',
+          'Gives quick, natural 1–3 sentence spoken answers instead of walls of text'
+        ],
+        narration: "Beyond technical diagnostics, the rig functions as an attentive everyday visual co-pilot. An OpenCV motion-delta gate runs continuously on the operator side, filtering out static frames so the system conserves bandwidth and API tokens when your gaze is steady. The moment you turn toward something new — a foreign label, a dense manual, or an unfamiliar component — it responds with a crisp, natural spoken summary.",
+        visual: () => `
+          <div class="rounded-3xl bg-slate-900/90 border border-purple-500/40 p-6 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-mono font-bold text-purple-300">SMART MOTION-GATED AI</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-mono">SCENE CHANGED</span>
+            </div>
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="rounded-2xl bg-surface border border-slate-800 p-3.5">
+                <div class="text-xl mb-1">&#128065;</div>
+                <div class="text-xs font-bold text-white">1. You Look</div>
+                <div class="text-[10px] text-slate-400 mt-1">Motion gate detects a new view</div>
+              </div>
+              <div class="rounded-2xl bg-purple-500/15 border border-purple-500/40 p-3.5">
+                <div class="text-xl mb-1">&#10024;</div>
+                <div class="text-xs font-bold text-purple-200">2. AI Thinks</div>
+                <div class="text-[10px] text-purple-300/80 mt-1">Gemini, Local AI, or AlphaLive</div>
+              </div>
+              <div class="rounded-2xl bg-cyan-500/15 border border-cyan-500/40 p-3.5">
+                <div class="text-xl mb-1">&#127911;</div>
+                <div class="text-xs font-bold text-cyan-200">3. You Hear It</div>
+                <div class="text-[10px] text-cyan-300/80 mt-1">Short reply in your earpiece</div>
+              </div>
+            </div>
+            <div class="rounded-2xl bg-surface border border-slate-800 p-3.5 space-y-1.5 font-mono text-xs">
+              <div class="text-slate-400">YOU: <span class="text-white">&ldquo;What kind of fan is this?&rdquo;</span></div>
+              <div class="text-emerald-300">AI: &ldquo;12-volt brushless DC fan, 0.18 amps, standard 2-pin JST plug.&rdquo;</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        tag: '07 / WHAT\'S NEXT',
+        accent: 'from-emerald-300 to-cyan-300',
+        glow: 'radial-gradient(circle at 50% 45%, rgba(16,185,129,0.34), transparent 55%), radial-gradient(circle at 80% 25%, rgba(6,182,212,0.32), transparent 55%)',
+        title: 'PC Powered Today — Pocket Supercomputer Tomorrow',
+        subtitle: 'Runs straight from a desktop operator app now, and ports effortlessly to a pocket Raspberry Pi 5 running AlphaLive.',
+        bullets: [
+          'Works with Gemini Vision, local open-source AI models, or a custom AlphaLive server',
+          'Switch from PC testing to a pocket Raspberry Pi 5 with zero changes to the headband',
+          'Open, hackable, and 100% custom — no subscriptions, no locked ecosystems'
+        ],
+        narration: "Today, the entire rig streams seamlessly to our custom Python operator suite on your desktop. Tomorrow, it migrates effortlessly to a pocket-sized Raspberry Pi 5 running AlphaLive — zero firmware changes, zero subscriptions, and total ownership of your hardware. Let's be real: it is strapped tight, runs hot, handles a full load in the dark, and keeps going until you finally pull the plug — basically the exact opposite of whoever you brought home last weekend.",
+        visual: () => `
+          <div class="rounded-3xl bg-slate-900/90 border border-emerald-500/40 p-6 shadow-2xl space-y-4">
+            <div class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold">Explore The Rig</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <button onclick="restartDemo()" class="text-left p-4 rounded-2xl bg-gradient-to-br from-purple-500/20 to-cyan-500/20 hover:brightness-125 border border-cyan-400/50 transition">
+                <div class="text-sm font-bold text-white">&#8635; Replay Demo</div>
+                <div class="text-[11px] text-cyan-200/85 mt-1">Watch the presentation from slide 1</div>
+              </button>
+              <button onclick="jumpFromDemo('architecture')" class="text-left p-4 rounded-2xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 transition">
+                <div class="text-sm font-bold text-white">Interactive Strap Map &rarr;</div>
+                <div class="text-[11px] text-emerald-200/80 mt-1">Click every module on the headband</div>
+              </button>
+              <button onclick="jumpFromDemo('firmware')" class="text-left p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition">
+                <div class="text-sm font-bold text-white">Peek at ESP32 Code &rarr;</div>
+                <div class="text-[11px] text-slate-300 mt-1">See the C++ camera firmware</div>
+              </button>
+              <button onclick="jumpFromDemo('python')" class="text-left p-4 rounded-2xl bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700 transition">
+                <div class="text-sm font-bold text-white">Peek at Python App &rarr;</div>
+                <div class="text-[11px] text-slate-300 mt-1">See the PC Operator &amp; AI engine</div>
+              </button>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    const demoState = {
+      open: false,
+      index: 0,
+      playing: true,
+      musicEnabled: true,
+      voiceEnabled: true,
+      ledaUrlCache: {},     // slideIndex -> ObjectURL (WAV)
+      ledaPending: {},      // slideIndex -> Promise
+      activeAudio: null,    // HTMLAudioElement
+      advanceTimer: null,
+      runToken: 0,
+      ambientReady: false,
+      ambientPad: null,
+      ambientChime: null,
+      ambientGain: null,
+      ambientLoop: null
+    };
+
+    // --- Subtle Ambient Background Soundtrack (Tone.js) ---
+    async function startDemoAmbience() {
+      if (!demoState.musicEnabled) return;
+      try {
+        if (typeof Tone === 'undefined') return;
+        await Tone.start();
+
+        if (!demoState.ambientReady) {
+          demoState.ambientGain = new Tone.Gain(0.085).toDestination();
+          const filter = new Tone.Filter(720, 'lowpass').connect(demoState.ambientGain);
+          const delay = new Tone.FeedbackDelay('4n', 0.28).connect(filter);
+
+          demoState.ambientPad = new Tone.PolySynth(Tone.Synth, {
+            oscillator: { type: 'triangle' },
+            envelope: { attack: 1.6, decay: 1.0, sustain: 0.72, release: 2.8 }
+          }).connect(delay);
+
+          demoState.ambientChime = new Tone.Synth({
+            oscillator: { type: 'sine' },
+            envelope: { attack: 0.02, decay: 0.35, sustain: 0.0, release: 0.9 }
+          }).connect(delay);
+
+          const chords = [
+            ['A2', 'E3', 'B3', 'C4'],
+            ['F2', 'C3', 'G3', 'A3'],
+            ['C3', 'G3', 'B3', 'D4'],
+            ['G2', 'D3', 'A3', 'B3']
+          ];
+          let step = 0;
+          demoState.ambientLoop = new Tone.Loop(time => {
+            if (demoState.open && demoState.musicEnabled && demoState.ambientPad) {
+              demoState.ambientPad.triggerAttackRelease(chords[step % chords.length], '2n', time, 0.36);
+              step++;
+            }
+          }, '1m');
+          demoState.ambientReady = true;
+        }
+
+        Tone.Transport.bpm.value = 68;
+        demoState.ambientLoop.start(0);
+        if (Tone.Transport.state !== 'started') {
+          Tone.Transport.start();
+        }
+        demoState.ambientGain.gain.rampTo(0.085, 0.5);
+      } catch {}
+    }
+
+    function duckAmbience(isSpeaking) {
+      try {
+        if (demoState.ambientGain && demoState.musicEnabled) {
+          demoState.ambientGain.gain.rampTo(isSpeaking ? 0.04 : 0.09, 0.35);
+        }
+      } catch {}
+    }
+
+    function playTransitionChime(slideIndex) {
+      if (!demoState.musicEnabled || !demoState.ambientChime) return;
+      try {
+        const notes = ['C5', 'D5', 'E5', 'G5', 'A5', 'B5', 'C6'];
+        demoState.ambientChime.triggerAttackRelease(notes[slideIndex % notes.length], '8n', undefined, 0.22);
+      } catch {}
+    }
+
+    function stopDemoAmbience() {
+      try {
+        if (demoState.ambientGain) {
+          demoState.ambientGain.gain.rampTo(0.0001, 0.3);
+        }
+        if (demoState.ambientLoop) {
+          demoState.ambientLoop.stop();
+        }
+        if (typeof Tone !== 'undefined' && Tone.Transport.state === 'started') {
+          Tone.Transport.stop();
+        }
+      } catch {}
+    }
+
+    // --- PCM16 -> WAV Conversion Helpers for Gemini TTS ("Leda") ---
+    function base64ToArrayBuffer(base64) {
+      const binary = atob(base64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate = 24000) {
+      const numChannels = 1;
+      const bytesPerSample = 2;
+      const dataLength = pcm16.length * bytesPerSample;
+      const buffer = new ArrayBuffer(44 + dataLength);
+      const view = new DataView(buffer);
+
+      const writeStr = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataLength, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, sampleRate * numChannels * bytesPerSample, true);
+      view.setUint16(32, numChannels * bytesPerSample, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataLength, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16[i], true);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    // Fetch with silent exponential backoff (1s, 2s, 4s)
+    async function fetchWithBackoff(url, options, maxRetries = 3) {
+      let delayMs = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+        if ((res.status === 429 || res.status >= 500) && attempt < maxRetries) {
+          await new Promise(r => setTimeout(r, delayMs));
+          delayMs *= 2;
+          continue;
+        }
+        throw new Error(`HTTP ${res.status}`);
+      }
+    }
+
+    // Synthesize authentic Google "Leda" voice via Gemini TTS API (auto-authenticated in runtime)
+    async function getLedaAudioUrl(slideIdx) {
+      if (demoState.ledaUrlCache[slideIdx]) return demoState.ledaUrlCache[slideIdx];
+      if (demoState.ledaPending[slideIdx]) return demoState.ledaPending[slideIdx];
+
+      const task = (async () => {
+        const text = `Deliver this like a polished, confident keynote presenter speaking warmly and professionally, with a subtle knowing smirk on any punchline: ${demoSlides[slideIdx].narration}`;
+        const apiKey = ""; // Leave as-is for automatic runtime provisioning
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+        const payload = {
+          contents: [{ parts: [{ text }] }],
+          generationConfig: {
+            responseModalities: ["AUDIO"],
+            speechConfig: {
+              voiceConfig: {
+                prebuiltVoiceConfig: { voiceName: "Leda" }
+              }
+            }
+          },
+          model: "gemini-2.5-flash-preview-tts"
+        };
+
+        const response = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const result = await response.json();
+        const part = result?.candidates?.[0]?.content?.parts?.[0];
+        const audioData = part?.inlineData?.data;
+        const mimeType = part?.inlineData?.mimeType || "audio/L16;rate=24000";
+
+        if (!audioData || !mimeType.startsWith("audio/")) {
+          throw new Error("Missing audio payload");
+        }
+
+        const rateMatch = mimeType.match(/rate=(\d+)/);
+        const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+        const pcmData = base64ToArrayBuffer(audioData);
+        const pcm16 = new Int16Array(pcmData);
+        const wavBlob = pcmToWav(pcm16, sampleRate);
+        const audioUrl = URL.createObjectURL(wavBlob);
+        demoState.ledaUrlCache[slideIdx] = audioUrl;
+        return audioUrl;
+      })();
+
+      demoState.ledaPending[slideIdx] = task;
+      try {
+        return await task;
+      } finally {
+        delete demoState.ledaPending[slideIdx];
+      }
+    }
+
+    function stopCurrentVoice() {
+      clearTimeout(demoState.advanceTimer);
+      demoState.advanceTimer = null;
+      if (demoState.activeAudio) {
+        try {
+          demoState.activeAudio.onended = null;
+          demoState.activeAudio.onerror = null;
+          demoState.activeAudio.pause();
+          demoState.activeAudio.currentTime = 0;
+        } catch {}
+        demoState.activeAudio = null;
+      }
+      if ('speechSynthesis' in window) {
+        try { window.speechSynthesis.cancel(); } catch {}
+      }
+      setSpeakingUI(false);
+      duckAmbience(false);
+    }
+
+    function setSpeakingUI(active) {
+      const eq = document.getElementById('demo-eq');
+      if (!eq) return;
+      if (active) eq.classList.remove('eq-paused');
+      else eq.classList.add('eq-paused');
+    }
+
+    function pickFallbackVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      const priorities = [
+        v => /leda/i.test(v.name),
+        v => /google us english/i.test(v.name),
+        v => /google.*english.*female|google uk english female/i.test(v.name),
+        v => /natural/i.test(v.name) && /en[-_]US/i.test(v.lang) && /aria|jenny|ava|emma/i.test(v.name),
+        v => /samantha|victoria|zira/i.test(v.name),
+        v => /en[-_]US/i.test(v.lang)
+      ];
+      for (const fn of priorities) {
+        const match = voices.find(fn);
+        if (match) return match;
+      }
+      return voices[0] || null;
+    }
+
+    async function speakSlide(slideIdx, token) {
+      const slide = demoSlides[slideIdx];
+      const statusEl = document.getElementById('demo-status-text');
+      const badgeEl = document.getElementById('demo-voice-badge');
+
+      if (!demoState.voiceEnabled) {
+        statusEl.textContent = demoState.playing ? 'Voice muted — advancing in 7s...' : 'Paused';
+        if (demoState.playing) {
+          statusEl.textContent = 'Next slide...';
+          demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(token), 1500);
+        }
+        return;
+      }
+
+      // Primary: Authentic Google "Leda" Voice via Gemini TTS
+      try {
+        statusEl.textContent = 'Loading Google Leda narration...';
+        const audioUrl = await getLedaAudioUrl(slideIdx);
+        if (token !== demoState.runToken || !demoState.open) return;
+
+        // Pre-fetch next slide's Leda voice in the background for seamless transitions
+        if (slideIdx + 1 < demoSlides.length && !demoState.ledaUrlCache[slideIdx + 1]) {
+          getLedaAudioUrl(slideIdx + 1).catch(() => {});
+        }
+
+        const audio = new Audio(audioUrl);
+        demoState.activeAudio = audio;
+        badgeEl.textContent = 'Narrator: Google Leda';
+
+        audio.onplay = () => {
+          if (token !== demoState.runToken) return;
+          setSpeakingUI(true);
+          duckAmbience(true);
+          statusEl.textContent = 'Auto-playing showcase...';
+        };
+
+        audio.onended = () => {
+          if (token !== demoState.runToken || !demoState.open) return;
+          setSpeakingUI(false);
+          duckAmbience(false);
+          if (demoState.playing) {
+            statusEl.textContent = 'Next slide...';
+            demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(token), 1100);
+          }
+        };
+
+        audio.onerror = () => {
+          if (token !== demoState.runToken || !demoState.open) return;
+          setSpeakingUI(false);
+          duckAmbience(false);
+          if (demoState.playing) {
+            demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(token), 5500);
+          }
+        };
+
+        await audio.play();
+        return;
+      } catch {
+        // Offline / local-file fallback: seamlessly use browser Google voice with no error popups
+        if (token !== demoState.runToken || !demoState.open) return;
+      }
+
+      if ('speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const utt = new SpeechSynthesisUtterance(slide.narration);
+          const chosen = pickFallbackVoice();
+          if (chosen) utt.voice = chosen;
+          utt.rate = 1.03;
+          utt.pitch = 1.05;
+
+          badgeEl.textContent = 'Narrator: Leda (Offline Fallback)';
+
+          let finished = false;
+          const finishHandler = () => {
+            if (finished || token !== demoState.runToken || !demoState.open) return;
+            finished = true;
+            clearTimeout(demoState.advanceTimer);
+            setSpeakingUI(false);
+            duckAmbience(false);
+            if (demoState.playing) {
+              demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(token), 1200);
+            }
+          };
+
+          utt.onstart = () => {
+            if (token !== demoState.runToken) return;
+            setSpeakingUI(true);
+            duckAmbience(true);
+            statusEl.textContent = 'Auto-playing showcase...';
+          };
+          utt.onend = finishHandler;
+          utt.onerror = finishHandler;
+
+          const estimatedMs = Math.max(7000, slide.narration.length * 80);
+          demoState.advanceTimer = setTimeout(finishHandler, estimatedMs);
+          window.speechSynthesis.speak(utt);
+          return;
+        } catch {}
+      }
+
+      if (demoState.playing) {
+        demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(token), 7500);
+      }
+    }
+
+    function autoAdvanceSlide(token) {
+      if (token !== demoState.runToken || !demoState.open || !demoState.playing) return;
+      if (demoState.index < demoSlides.length - 1) {
+        renderDemoSlide(demoState.index + 1);
+      } else {
+        demoState.playing = false;
+        updatePlayPauseBtn();
+        document.getElementById('demo-status-text').textContent = 'Showcase finished — hit Replay or explore the interactive map!';
+      }
+    }
+
+    function renderDemoSlide(idx) {
+      demoState.index = Math.max(0, Math.min(demoSlides.length - 1, idx));
+      demoState.runToken++;
+      const token = demoState.runToken;
+
+      stopCurrentVoice();
+      const slide = demoSlides[demoState.index];
+
+      document.getElementById('demo-slide-counter').textContent =
+        `0${demoState.index + 1} / 0${demoSlides.length}`;
+      document.getElementById('demo-backdrop-glow').style.background = slide.glow;
+      document.getElementById('demo-caption').textContent = slide.narration;
+
+      const stage = document.getElementById('demo-stage');
+      stage.innerHTML = `
+        <div class="lg:col-span-6 demo-animate-in space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-800/90 border border-slate-700 text-[11px] font-mono font-bold text-cyan-300">
+            ${slide.tag}
+          </div>
+          <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r ${slide.accent} leading-tight">
+            ${slide.title}
+          </h2>
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">
+            ${slide.subtitle}
+          </p>
+          <ul class="space-y-2.5 pt-1">
+            ${slide.bullets.map(b => `
+              <li class="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200 bg-slate-900/70 border border-slate-800/90 rounded-xl p-3">
+                <span class="text-cyan-400 font-bold mt-0.5">&#9656;</span>
+                <span>${b}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+        <div class="lg:col-span-6 demo-animate-in">
+          ${slide.visual()}
+        </div>
+      `;
+
+      const dots = document.getElementById('demo-progress-dots');
+      dots.innerHTML = demoSlides.map((s, i) => `
+        <button onclick="renderDemoSlide(${i})" title="${s.title}" class="h-2 rounded-full transition-all duration-300 ${
+          i === demoState.index
+            ? 'bg-gradient-to-r from-purple-400 via-cyan-400 to-emerald-400 scale-y-125'
+            : i < demoState.index
+              ? 'bg-cyan-500/50 hover:bg-cyan-400/70'
+              : 'bg-slate-800 hover:bg-slate-700'
+        }"></button>
+      `).join('');
+
+      playTransitionChime(demoState.index);
+      speakSlide(demoState.index, token);
+    }
+
+    function openDemoModal() {
+      const modal = document.getElementById('demo-modal');
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      demoState.open = true;
+      demoState.playing = true;
+      updatePlayPauseBtn();
+      startDemoAmbience();
+      renderDemoSlide(0);
+    }
+
+    function closeDemoModal() {
+      const modal = document.getElementById('demo-modal');
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+      demoState.open = false;
+      demoState.runToken++;
+      stopCurrentVoice();
+      stopDemoAmbience();
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function toggleDemoFullscreen() {
+      const modal = document.getElementById('demo-modal');
+      const btn = document.getElementById('demo-fs-btn');
+      if (!document.fullscreenElement) {
+        modal.requestFullscreen?.().then(() => {
+          btn.textContent = 'Exit Fullscreen';
+        }).catch(() => {});
+      } else {
+        document.exitFullscreen?.().then(() => {
+          btn.textContent = 'Fullscreen';
+        }).catch(() => {});
+      }
+    }
+
+    function jumpFromDemo(tabName) {
+      closeDemoModal();
+      const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+      if (targetBtn) targetBtn.click();
+    }
+
+    function demoNextSlide() {
+      if (demoState.index < demoSlides.length - 1) {
+        renderDemoSlide(demoState.index + 1);
+      } else {
+        renderDemoSlide(0);
+      }
+    }
+
+    function demoPrevSlide() {
+      if (demoState.index > 0) {
+        renderDemoSlide(demoState.index - 1);
+      }
+    }
+
+    function restartDemo() {
+      demoState.playing = true;
+      updatePlayPauseBtn();
+      renderDemoSlide(0);
+    }
+
+    function updatePlayPauseBtn() {
+      const btn = document.getElementById('demo-playpause-btn');
+      if (btn) btn.textContent = demoState.playing ? 'Pause' : 'Resume';
+    }
+
+    function toggleDemoPlayPause() {
+      demoState.playing = !demoState.playing;
+      updatePlayPauseBtn();
+      if (demoState.playing) {
+        renderDemoSlide(demoState.index);
+      } else {
+        demoState.runToken++;
+        stopCurrentVoice();
+        document.getElementById('demo-status-text').textContent = 'Paused — press Resume or use arrow keys';
+      }
+    }
+
+    function toggleDemoMusic() {
+      demoState.musicEnabled = !demoState.musicEnabled;
+      const btn = document.getElementById('demo-music-btn');
+      btn.textContent = demoState.musicEnabled ? 'Music: ON' : 'Music: OFF';
+      btn.className = demoState.musicEnabled
+        ? 'px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-semibold transition'
+        : 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-500 text-xs font-semibold transition';
+      if (demoState.musicEnabled) startDemoAmbience();
+      else stopDemoAmbience();
+    }
+
+    function toggleDemoVoice() {
+      demoState.voiceEnabled = !demoState.voiceEnabled;
+      const btn = document.getElementById('demo-voice-btn');
+      btn.textContent = demoState.voiceEnabled ? 'Voice: ON' : 'Voice: OFF';
+      btn.className = demoState.voiceEnabled
+        ? 'px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-emerald-300 text-xs font-semibold transition'
+        : 'px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-500 text-xs font-semibold transition';
+      if (!demoState.voiceEnabled) {
+        stopCurrentVoice();
+        if (demoState.playing) {
+          const tok = demoState.runToken;
+          demoState.advanceTimer = setTimeout(() => autoAdvanceSlide(tok), 6000);
+        }
+      } else {
+        renderDemoSlide(demoState.index);
+      }
+    }
+
+    // Keyboard shortcuts while Demo Modal is open
+    window.addEventListener('keydown', (e) => {
+      if (!demoState.open) return;
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (e.key === 'Escape') closeDemoModal();
+      else if (e.key === 'ArrowRight') demoNextSlide();
+      else if (e.key === 'ArrowLeft') demoPrevSlide();
+      else if (e.key === ' ') { e.preventDefault(); toggleDemoPlayPause(); }
+    });
+
+    // Pre-warm offline fallback voices
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    // =========================================================================
+    // INITIALIZE PAGE ON LOAD
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      selectArchNode('esp32');
+      filterPins('all');
+      renderEsp32Firmware();
+      document.getElementById('python-code').textContent = pythonOperatorCode;
+      renderChecklist();
+    });
+  </script>
+</body>
+</html>

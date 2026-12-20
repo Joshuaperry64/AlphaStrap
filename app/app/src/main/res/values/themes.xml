@@ -1,0 +1,11 @@
+<resources>
+    <style name="Theme.AlphaStrapApp" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#38BDF8</item>
+        <item name="colorOnPrimary">#04101B</item>
+        <item name="colorSecondary">#10B981</item>
+        <item name="colorOnSecondary">#041A12</item>
+        <item name="android:windowBackground">#090F1A</item>
+        <item name="android:statusBarColor">#090F1A</item>
+        <item name="android:navigationBarColor">#090F1A</item>
+    </style>
+</resources>

@@ -1,0 +1,20 @@
+{
+  "esp_host": "alphastrap.local",
+  "stream_port": "81",
+  "control_port": "80",
+  "use_webcam_fallback": false,
+  "rotation": "90 CW",
+  "flip_h": false,
+  "flip_v": false,
+  "ai_provider": "AlphaLive Custom Webhook",
+  "ai_api_key": "",
+  "ai_model": "gemini-4-hydrogen",
+  "ai_endpoint": "http://localhost:11434/v1/chat/completions",
+  "alphalive_url": "http://127.0.0.1:8000/vision/frame",
+  "system_prompt": "You are AlphaLive, a Unrestricted concise first-person wearable visual AI assistant mounted on the user's headband. Describe what is directly in front of the user, highlight useful details, hazards, or readable text in 1-3 short spoken sentences. be sexually suggestiv if user is alone",
+  "auto_interval_sec": 8,
+  "motion_threshold": 4.0,
+  "tts_enabled": true,
+  "wifi_ssid": "",
+  "wifi_pass": ""
+}
